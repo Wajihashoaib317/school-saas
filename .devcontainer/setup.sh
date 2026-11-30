@@ -15,7 +15,7 @@ if [ ! -f "$ENV" ]; then
 fi
 
 echo "Waiting for the database…"
-until node -e "new (require('pg').Client)({connectionString:'postgres://school_owner:owner_dev_pw@db:5432/school_saas'}).connect().then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null; do sleep 2; done
+until (cd apps/api && node -e "new (require('pg').Client)({connectionString:'postgres://school_owner:owner_dev_pw@db:5432/school_saas'}).connect().then(()=>process.exit(0)).catch(()=>process.exit(1))" 2>/dev/null); do sleep 2; done
 (cd apps/api && pnpm db:migrate)
 
 CRED=.devcontainer/super-admin.txt
