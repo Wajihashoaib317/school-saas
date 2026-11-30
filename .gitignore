@@ -7,3 +7,5 @@ coverage
 *.log
 e2e/shots
 e2e/node_modules
+.devcontainer/super-admin.txt
+.devcontainer/logs

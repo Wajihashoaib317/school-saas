@@ -1,0 +1,14 @@
+{
+  "name": "School SaaS",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/school-saas",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "School SaaS app", "onAutoForward": "openBrowser" },
+    "4000": { "label": "API", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "customizations": { "codespaces": { "openFiles": ["START-HERE.md"] } }
+}
