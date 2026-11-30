@@ -1,0 +1,73 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { Auth, ClientMeta, PlatformAuth, PlatformOnly, Public, assertCsrfHeader } from '../../common/auth';
+import { clearPlatformCookies, setPlatformCookies, wantsTokenBody } from '../auth/cookies';
+import { PlatformService } from './platform.service';
+
+@Controller('platform')
+@PlatformOnly()
+export class PlatformController {
+  constructor(private platform: PlatformService) {}
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  @Post('auth/login')
+  @HttpCode(200)
+  async login(@Body() body: unknown, @ClientMeta() meta: any, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const { tokens, user } = await this.platform.login(body, meta);
+    if (wantsTokenBody(req.headers)) return { user, ...tokens };
+    setPlatformCookies(res, tokens.accessToken, tokens.refreshToken);
+    return { user };
+  }
+
+  @Public()
+  @Post('auth/refresh')
+  @HttpCode(200)
+  async refresh(@Body() body: any, @ClientMeta() meta: any, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const cookieToken = req.cookies?.platform_refresh;
+    if (cookieToken) assertCsrfHeader(req);
+    const t = await this.platform.refresh(cookieToken ?? body?.refreshToken, meta);
+    if (wantsTokenBody(req.headers)) return t;
+    setPlatformCookies(res, t.accessToken, t.refreshToken);
+    return { ok: true };
+  }
+
+  @Public()
+  @Post('auth/logout')
+  @HttpCode(204)
+  async logout(@Body() body: any, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.platform.logout(req.cookies?.platform_refresh ?? body?.refreshToken);
+    clearPlatformCookies(res);
+  }
+
+  @Get('me')
+  me(@Auth() auth: PlatformAuth) {
+    return this.platform.me(auth);
+  }
+
+  @Get('plans')
+  plans() {
+    return this.platform.listPlans();
+  }
+
+  @Post('plans')
+  createPlan(@Auth() auth: PlatformAuth, @Body() body: unknown) {
+    return this.platform.createPlan(auth, body);
+  }
+
+  @Get('schools')
+  schools() {
+    return this.platform.listSchools();
+  }
+
+  @Post('schools')
+  createSchool(@Auth() auth: PlatformAuth, @Body() body: unknown) {
+    return this.platform.createSchool(auth, body);
+  }
+
+  @Patch('schools/:id/status')
+  status(@Auth() auth: PlatformAuth, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.platform.setSchoolStatus(auth, id, body);
+  }
+}

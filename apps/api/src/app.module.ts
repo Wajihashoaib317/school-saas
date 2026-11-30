@@ -1,0 +1,64 @@
+import { Global, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { randomUUID } from 'crypto';
+import { DbService } from './db/db.service';
+import { AuthGuard } from './common/auth';
+import { ProblemFilter } from './common/errors';
+import { MailerService } from './common/mailer.service';
+import { StorageService } from './common/storage.service';
+import { AuthController } from './modules/auth/auth.controller';
+import { AuthService } from './modules/auth/auth.service';
+import { PlatformController } from './modules/platform/platform.controller';
+import { PlatformService } from './modules/platform/platform.service';
+import { UsersController } from './modules/users/users.controller';
+import { UsersService } from './modules/users/users.service';
+import { SetupController } from './modules/setup/setup.controller';
+import { SetupService } from './modules/setup/setup.service';
+import { StudentsController } from './modules/students/students.controller';
+import { StudentsService } from './modules/students/students.service';
+import { DashboardController } from './modules/dashboard/dashboard.controller';
+import { HealthController } from './modules/health.controller';
+
+@Global()
+@Module({
+  imports: [
+    // In-memory store for a single instance; use a Redis store when running several API instances.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
+  ],
+  controllers: [
+    HealthController,
+    AuthController,
+    PlatformController,
+    UsersController,
+    SetupController,
+    StudentsController,
+    DashboardController,
+  ],
+  providers: [
+    DbService,
+    MailerService,
+    StorageService,
+    AuthService,
+    PlatformService,
+    UsersService,
+    SetupService,
+    StudentsService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_FILTER, useClass: ProblemFilter },
+  ],
+  exports: [DbService, MailerService, PlatformService],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply((req: any, res: any, next: () => void) => {
+        const incoming = String(req.headers['x-request-id'] ?? '');
+        req.requestId = /^[\w-]{8,64}$/.test(incoming) ? incoming : randomUUID();
+        res.setHeader('X-Request-Id', req.requestId);
+        next();
+      })
+      .forRoutes('*');
+  }
+}

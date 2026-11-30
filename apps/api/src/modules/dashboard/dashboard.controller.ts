@@ -1,0 +1,69 @@
+import { Controller, Get } from '@nestjs/common';
+import { Auth, Perm, SchoolAuth, can } from '../../common/auth';
+import { DbService } from '../../db/db.service';
+
+@Controller('dashboard')
+export class DashboardController {
+  constructor(private db: DbService) {}
+
+  @Get()
+  @Perm('dashboard.read')
+  async summary(@Auth() auth: SchoolAuth) {
+    const showStudents = can(auth, 'students.read');
+    return this.db.tenant(auth.schoolId, async (tx) => {
+      const counts = await tx.one(
+        `SELECT count(*)::int AS total,
+                count(*) FILTER (WHERE status = 'active')::int AS active,
+                count(*) FILTER (WHERE status = 'inactive')::int AS inactive,
+                count(*) FILTER (WHERE status = 'withdrawn')::int AS withdrawn,
+                count(*) FILTER (WHERE status = 'graduated')::int AS graduated,
+                count(*) FILTER (WHERE admission_date >= date_trunc('month', (now() AT TIME ZONE (SELECT timezone FROM schools WHERE id = app_current_school()))::date))::int AS "newThisMonth",
+                count(*) FILTER (WHERE status = 'active' AND gender = 'male')::int AS male,
+                count(*) FILTER (WHERE status = 'active' AND gender = 'female')::int AS female
+         FROM students`,
+      );
+      const byClass = await tx.query(
+        `SELECT c.name AS "className", count(e.id)::int AS students
+         FROM classes c LEFT JOIN enrollments e ON e.class_id = c.id AND e.status = 'active'
+         LEFT JOIN students s ON s.id = e.student_id AND s.status = 'active'
+         GROUP BY c.id ORDER BY c.sort_order, c.name`,
+      );
+      const staff = await tx.one(`SELECT count(*) FILTER (WHERE status = 'active')::int AS active FROM users`);
+      const plan = await tx.one(
+        `SELECT p.name, p.max_students AS "maxStudents", sub.status, to_char(sub.period_end,'YYYY-MM-DD') AS "periodEnd"
+         FROM subscriptions sub JOIN plans p ON p.id = sub.plan_id WHERE sub.school_id = app_current_school()
+         ORDER BY sub.period_end DESC LIMIT 1`,
+      );
+      const setup = await tx.one(
+        `SELECT (SELECT count(*)::int FROM academic_years WHERE is_current) AS "currentYear",
+                (SELECT count(*)::int FROM classes) AS classes, (SELECT count(*)::int FROM sections) AS sections`,
+      );
+      const recent = showStudents
+        ? await tx.query(
+            `SELECT s.id, s.full_name AS "fullName", s.student_code AS "studentCode", to_char(s.admission_date,'YYYY-MM-DD') AS "admissionDate",
+                    c.name AS "className", sec.name AS "sectionName"
+             FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
+             LEFT JOIN classes c ON c.id = e.class_id LEFT JOIN sections sec ON sec.id = e.section_id
+             ORDER BY s.created_at DESC LIMIT 6`,
+          )
+        : [];
+      const alerts: { level: 'warning' | 'info'; message: string }[] = [];
+      if (!setup!.currentYear) alerts.push({ level: 'warning', message: 'No current academic year is set. Add one in Settings → Academic years.' });
+      if (!setup!.sections) alerts.push({ level: 'warning', message: 'No classes/sections yet. Add them in Settings → Classes & sections.' });
+      if (plan?.maxStudents && counts!.active >= plan.maxStudents * 0.9) {
+        alerts.push({ level: 'warning', message: `You are using ${counts!.active} of ${plan.maxStudents} student seats on your plan.` });
+      }
+      if (plan?.status === 'trial') alerts.push({ level: 'info', message: `Trial ends on ${plan.periodEnd}.` });
+      return {
+        students: showStudents ? counts : null,
+        byClass: showStudents ? byClass : [],
+        staffActive: staff!.active,
+        plan,
+        recentAdmissions: recent,
+        alerts,
+        // Finance modules are not built yet; the dashboard shows them as upcoming rather than inventing numbers.
+        modules: { fees: false, payroll: false, attendance: false },
+      };
+    });
+  }
+}

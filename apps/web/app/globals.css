@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 246 247 249; --surface: 255 255 255; --muted: 241 243 246; --border: 226 230 235;
+  --fg: 17 24 39; --fg-muted: 100 110 125;
+  --brand: 13 110 99; --brand-fg: 255 255 255; --brand-soft: 224 242 238;
+  --ok: 22 135 80; --warn: 196 120 10; --danger: 200 40 50;
+}
+.dark {
+  --bg: 13 16 21; --surface: 21 25 32; --muted: 30 35 44; --border: 44 50 61;
+  --fg: 232 236 241; --fg-muted: 150 158 170;
+  --brand: 45 180 160; --brand-fg: 8 20 18; --brand-soft: 20 52 48;
+  --ok: 60 190 120; --warn: 230 165 60; --danger: 240 90 100;
+}
+html, body { @apply bg-bg text-fg antialiased; }
+* { @apply border-border; }
+:focus-visible { @apply outline-none ring-2 ring-brand/50 ring-offset-1 ring-offset-bg; }

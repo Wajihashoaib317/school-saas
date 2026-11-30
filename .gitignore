@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.env
+storage
+coverage
+*.log
+e2e/shots
+e2e/node_modules
