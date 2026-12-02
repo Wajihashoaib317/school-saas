@@ -29,6 +29,8 @@ import { AttendanceController } from './modules/attendance/attendance.controller
 import { AttendanceService } from './modules/attendance/attendance.service';
 import { ExamsController } from './modules/exams/exams.controller';
 import { ExamsService } from './modules/exams/exams.service';
+import { FinanceController } from './modules/finance/finance.controller';
+import { FinanceService } from './modules/finance/finance.service';
 import { HealthController } from './modules/health.controller';
 
 @Global()
@@ -50,6 +52,7 @@ import { HealthController } from './modules/health.controller';
     BankImportController,
     AttendanceController,
     ExamsController,
+    FinanceController,
   ],
   providers: [
     DbService,
@@ -66,6 +69,7 @@ import { HealthController } from './modules/health.controller';
     BankImportService,
     AttendanceService,
     ExamsService,
+    FinanceService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },

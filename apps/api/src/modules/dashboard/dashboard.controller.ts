@@ -5,10 +5,11 @@ import { FeesService } from '../fees/fees.service';
 import { PayrollService } from '../staff/payroll.service';
 import { AttendanceService } from '../attendance/attendance.service';
 import { ExamsService } from '../exams/exams.service';
+import { FinanceService } from '../finance/finance.service';
 
 @Controller('dashboard')
 export class DashboardController {
-  constructor(private db: DbService, private fees: FeesService, private payroll: PayrollService, private attendance: AttendanceService, private exams: ExamsService) {}
+  constructor(private db: DbService, private fees: FeesService, private payroll: PayrollService, private attendance: AttendanceService, private exams: ExamsService, private finance: FinanceService) {}
 
   @Get()
   @Perm('dashboard.read')
@@ -73,12 +74,14 @@ export class DashboardController {
         alerts.push({ level: 'info', message: `Attendance not marked yet for ${attendance.totalSections - attendance.markedSections} class(es) today.` });
       }
       const exam = can(auth, 'exams.read') || can(auth, 'exams.manage') ? await this.exams.dashboard(tx) : null;
+      const expenses = can(auth, 'expenses.read') || can(auth, 'expenses.manage') ? await this.finance.dashboard(tx) : null;
       return {
         students: showStudents ? counts : null,
         fees,
         payroll,
         attendance,
         exam,
+        expenses,
         byClass: showStudents ? byClass : [],
         staffActive: staff!.active,
         plan,

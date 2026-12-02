@@ -4,6 +4,7 @@ import {
   Banknote,
   CalendarRange,
   ChevronDown,
+  BarChart3,
   BookOpenCheck,
   Briefcase,
   CalendarCheck,
@@ -15,6 +16,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Receipt,
   ReceiptText,
   School,
   Search,
@@ -65,6 +67,13 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/fees/bank', label: 'Bank statement', icon: <Landmark className="h-4 w-4" />, perms: ['payments.collect'] },
       { href: '/fees/payments', label: 'Payments', icon: <Banknote className="h-4 w-4" />, perms: ['fees.read', 'payments.collect'] },
       { href: '/fees/setup', label: 'Fee setup', icon: <SlidersHorizontal className="h-4 w-4" />, perms: ['fees.manage', 'fees.read'] },
+    ],
+  },
+  {
+    group: 'Accounts',
+    items: [
+      { href: '/expenses', label: 'Expenses', icon: <Receipt className="h-4 w-4" />, perms: ['expenses.read', 'expenses.manage'] },
+      { href: '/reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" />, perms: ['reports.finance', 'fees.read', 'payments.collect'] },
     ],
   },
   {

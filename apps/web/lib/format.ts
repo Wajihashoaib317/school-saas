@@ -74,4 +74,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'exam.publish': 'Results published',
   'exam.unpublish': 'Results unpublished',
   'marks.enter': 'Marks entered',
+  'expense.create': 'Expense added',
+  'expense.void': 'Expense cancelled',
+  'expense.category': 'Expense category added',
 };

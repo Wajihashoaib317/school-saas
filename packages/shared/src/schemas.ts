@@ -429,3 +429,19 @@ export const marksEntrySchema = z.object({
     .max(300),
 });
 export const examRemarkSchema = z.object({ studentId: z.string().uuid(), remark: z.string().trim().max(300) });
+
+// ---------- Expenses & reports ----------
+export const expenseCategorySchema = z.object({ name: trimmed(60), isActive: z.boolean().optional() });
+export const expenseSchema = z.object({
+  categoryId: z.string().uuid(),
+  spentOn: isoDate,
+  amount: z.number().int().positive().max(100_000_000_00),
+  paidTo: optionalText(120),
+  method: z.enum(PAYMENT_METHODS),
+  reference: optionalText(100),
+  description: trimmed(300),
+});
+export const voidExpenseSchema = z.object({ reason: trimmed(300) });
+export const dateRangeSchema = z
+  .object({ from: isoDate, to: isoDate })
+  .refine((v) => v.to >= v.from, { message: 'End date must be after start date', path: ['to'] });

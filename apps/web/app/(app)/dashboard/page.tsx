@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, BookOpenCheck, CalendarCheck, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, Receipt, CalendarCheck, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Button, Card, CardHeader, EmptyState, PageHeader, PageLoader, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -65,7 +65,7 @@ export default function DashboardPage() {
           <StatCard label="Today's collection" value={fmtRs(data.fees.today)} icon={<Wallet className="h-4 w-4" />} />
           <StatCard label="This month" value={fmtRs(data.fees.month)} hint={data.fees.monthBilled ? `${Math.round((data.fees.monthBilledPaid / data.fees.monthBilled) * 100)}% of this month's vouchers paid` : undefined} />
           <StatCard label="Outstanding fees" value={fmtRs(data.fees.outstanding)} />
-          <StatCard label="Overdue students" value={data.fees.overdueStudents} hint={<Link href="/fees/invoices?status=overdue" className="text-brand hover:underline">View list</Link>} />
+          <StatCard label="Overdue students" value={data.fees.overdueStudents} hint={<Link href="/reports" className="text-brand hover:underline">Send reminders</Link>} />
         </div>
       )}
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,6 +84,9 @@ export default function DashboardPage() {
           />
         ) : (
           <StatCard label="Staff" value={data.staffActive} hint="Active user accounts" />
+        )}
+        {data.expenses && (
+          <StatCard label="Expenses this month" value={fmtRs(data.expenses.monthExpenses)} icon={<Receipt className="h-4 w-4" />} hint={<Link href="/expenses" className="text-brand hover:underline">Open expenses</Link>} />
         )}
         {data.exam && (
           <StatCard
