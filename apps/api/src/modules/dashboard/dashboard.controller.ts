@@ -1,10 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import { Auth, Perm, SchoolAuth, can } from '../../common/auth';
 import { DbService } from '../../db/db.service';
+import { FeesService } from '../fees/fees.service';
 
 @Controller('dashboard')
 export class DashboardController {
-  constructor(private db: DbService) {}
+  constructor(private db: DbService, private fees: FeesService) {}
 
   @Get()
   @Perm('dashboard.read')
@@ -54,15 +55,18 @@ export class DashboardController {
         alerts.push({ level: 'warning', message: `You are using ${counts!.active} of ${plan.maxStudents} student seats on your plan.` });
       }
       if (plan?.status === 'trial') alerts.push({ level: 'info', message: `Trial ends on ${plan.periodEnd}.` });
+      const fees = can(auth, 'fees.read') ? await this.fees.dashboard(tx) : null;
+      if (fees && fees.overdueStudents > 0) alerts.unshift({ level: 'warning', message: `${fees.overdueStudents} student(s) have overdue fees.` });
       return {
         students: showStudents ? counts : null,
+        fees,
         byClass: showStudents ? byClass : [],
         staffActive: staff!.active,
         plan,
         recentAdmissions: recent,
         alerts,
-        // Finance modules are not built yet; the dashboard shows them as upcoming rather than inventing numbers.
-        modules: { fees: false, payroll: false, attendance: false },
+        // Modules not built yet are reported as such; the dashboard never shows invented numbers.
+        modules: { fees: true, payroll: false, attendance: false },
       };
     });
   }

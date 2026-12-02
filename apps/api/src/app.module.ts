@@ -18,6 +18,8 @@ import { SetupService } from './modules/setup/setup.service';
 import { StudentsController } from './modules/students/students.controller';
 import { StudentsService } from './modules/students/students.service';
 import { DashboardController } from './modules/dashboard/dashboard.controller';
+import { FeesController } from './modules/fees/fees.controller';
+import { FeesService } from './modules/fees/fees.service';
 import { HealthController } from './modules/health.controller';
 
 @Global()
@@ -34,6 +36,7 @@ import { HealthController } from './modules/health.controller';
     SetupController,
     StudentsController,
     DashboardController,
+    FeesController,
   ],
   providers: [
     DbService,
@@ -44,6 +47,7 @@ import { HealthController } from './modules/health.controller';
     UsersService,
     SetupService,
     StudentsService,
+    FeesService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },

@@ -126,7 +126,7 @@ describe('Students: admission', () => {
     expect(p.body.student).toMatchObject({ studentCode: 'STU-000001', fullName: 'Ahmed Khan', status: 'active' });
     expect(p.body.currentEnrollment).toMatchObject({ className: 'Class 8', sectionName: 'A', rollNo: '12', academicYear: '2026-27' });
     expect(p.body.statusHistory[0].toStatus).toBe('active');
-    expect(p.body.summary.fees).toEqual({ enabled: false, module: 'Fee management' });
+    expect(p.body.summary.fees).toMatchObject({ enabled: true, status: 'none' });
     expect(p.body.timeline[0].action).toBe('student.create');
   });
 
@@ -324,6 +324,6 @@ describe('Students: permissions & tenant isolation', () => {
     expect(d.body.students.withdrawn).toBe(0);
     expect(d.body.byClass.map((c: any) => c.className)).toEqual(['Class 8', 'Class 9']);
     expect(d.body.recentAdmissions.length).toBeGreaterThan(0);
-    expect(d.body.modules.fees).toBe(false);
+    expect(d.body.modules.fees).toBe(true);
   });
 });

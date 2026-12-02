@@ -17,6 +17,13 @@ export const PERMISSIONS = {
   'students.status': 'Change student status (withdraw, graduate, etc.)',
   'students.promote': 'Promote / transfer students between classes',
   'students.read_fees': 'See fee information inside the student profile',
+  // Fees & payments
+  'fees.read': 'View fee vouchers, payments and outstanding balances',
+  'fees.manage': 'Manage fee settings, fee heads and class fee structures',
+  'fees.concession': 'Give or revoke discounts and scholarships',
+  'fees.generate': 'Generate monthly fee vouchers, apply late fees, void vouchers',
+  'payments.collect': 'Collect fee payments and print receipts',
+  'payments.reverse': 'Reverse (cancel) a posted payment',
   // Dashboard & audit
   'dashboard.read': 'View the school dashboard',
   'audit.read': 'View audit logs',
@@ -34,7 +41,16 @@ export const SYSTEM_ROLES: Record<string, { name: string; permissions: Permissio
   },
   accountant: {
     name: 'Accountant',
-    permissions: ['settings.read', 'students.read', 'students.read_fees', 'dashboard.read'],
+    permissions: [
+      'settings.read',
+      'students.read',
+      'students.read_fees',
+      'dashboard.read',
+      'fees.read',
+      'fees.concession',
+      'fees.generate',
+      'payments.collect',
+    ],
   },
   student_manager: {
     name: 'Student Manager',

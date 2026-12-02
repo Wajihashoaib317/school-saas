@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button, Card, CardHeader, EmptyState, PageHeader, PageLoader, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
+import { fmtRs, periodLabel } from '@/lib/money';
 import { useCan, useMe } from '@/lib/hooks';
 
 export default function DashboardPage() {
@@ -58,11 +59,53 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {['Fee collected', 'Outstanding fees', 'Payroll'].map((l) => (
-          <StatCard key={l} label={l} value="Available after Fee & Payroll modules" muted icon={<Wallet className="h-4 w-4" />} />
-        ))}
+      {data.fees && (
+        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard label="Today's collection" value={fmtRs(data.fees.today)} icon={<Wallet className="h-4 w-4" />} />
+          <StatCard label="This month" value={fmtRs(data.fees.month)} hint={data.fees.monthBilled ? `${Math.round((data.fees.monthBilledPaid / data.fees.monthBilled) * 100)}% of this month's vouchers paid` : undefined} />
+          <StatCard label="Outstanding fees" value={fmtRs(data.fees.outstanding)} />
+          <StatCard label="Overdue students" value={data.fees.overdueStudents} hint={<Link href="/fees/invoices?status=overdue" className="text-brand hover:underline">View list</Link>} />
+        </div>
+      )}
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <StatCard label="Payroll" value="Available after the Payroll module" muted />
+        <StatCard label="Attendance" value="Available after the Attendance module" muted />
       </div>
+
+      {data.fees && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+          <Card className="lg:col-span-3">
+            <CardHeader title="Fee collection" description="Last 6 months" />
+            <div className="flex h-48 items-end gap-3 px-5 pb-4 pt-6">
+              {data.fees.trend.map((t: any) => {
+                const max = Math.max(1, ...data.fees.trend.map((x: any) => x.amount));
+                return (
+                  <div key={t.month} className="flex flex-1 flex-col items-center gap-1.5">
+                    <span className="text-[11px] tabular-nums text-fg-muted">{t.amount ? fmtRs(t.amount).replace('Rs. ', '') : ''}</span>
+                    <div className="w-full rounded-t-md bg-brand" style={{ height: `${Math.max(2, (t.amount / max) * 120)}px` }} title={fmtRs(t.amount)} />
+                    <span className="text-xs text-fg-muted">{periodLabel(t.month)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader title="Highest overdue balances" action={<Link href="/fees/invoices?status=overdue" className="text-xs text-brand hover:underline">All overdue</Link>} />
+            {data.fees.defaulters.length === 0 ? <EmptyState title="No overdue fees" /> : (
+              <ul className="divide-y">
+                {data.fees.defaulters.map((d: any) => (
+                  <li key={d.id}>
+                    <Link href={`/students/${d.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-muted/50">
+                      <span className="min-w-0"><span className="block truncate text-sm font-medium">{d.fullName}</span><span className="block text-xs text-fg-muted">{d.studentCode} · {d.months} voucher{d.months > 1 ? 's' : ''}</span></span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-danger">{fmtRs(d.balance)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">

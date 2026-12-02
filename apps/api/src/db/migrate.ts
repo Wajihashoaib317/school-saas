@@ -5,7 +5,7 @@ import 'dotenv/config';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Client } from 'pg';
-import { PERMISSIONS } from '@school/shared';
+import { PERMISSIONS, SYSTEM_ROLES } from '@school/shared';
 
 export async function migrate(ownerUrl: string, appRole: string, log = console.log) {
   if (!/^[a-z_][a-z0-9_]*$/.test(appRole)) throw new Error('Invalid DATABASE_APP_ROLE');
@@ -37,6 +37,9 @@ export async function migrate(ownerUrl: string, appRole: string, log = console.l
     await client.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${appRole}`);
     // Audit logs are append-only for the app; migration history is read-only.
     await client.query(`REVOKE UPDATE, DELETE ON audit_logs, platform_audit_logs FROM ${appRole}`);
+    if ((await client.query(`SELECT to_regclass('student_ledger') IS NOT NULL AS ok`)).rows[0].ok) {
+      await client.query(`REVOKE UPDATE, DELETE ON student_ledger FROM ${appRole}`);
+    }
     await client.query(`REVOKE INSERT, UPDATE, DELETE ON schema_migrations, permissions FROM ${appRole}`);
 
     // Sync the permission catalogue and give every system Owner role all permissions.
@@ -48,6 +51,35 @@ export async function migrate(ownerUrl: string, appRole: string, log = console.l
       );
     }
     await client.query(`DELETE FROM permissions WHERE NOT (code = ANY($1::text[]))`, [Object.keys(PERMISSIONS)]);
+
+    // Roll out permissions added after a school was created: each new code is granted ONCE to the
+    // system roles that include it, in every school. Later removals by a school are respected.
+    const hasRollouts = (await client.query(`SELECT to_regclass('permission_rollouts') IS NOT NULL AS ok`)).rows[0].ok;
+    if (hasRollouts) {
+      const done = new Set((await client.query('SELECT code FROM permission_rollouts')).rows.map((r) => r.code));
+      const pending = Object.keys(PERMISSIONS).filter((c) => !done.has(c));
+      if (pending.length) {
+        const schools = (await client.query('SELECT id FROM schools')).rows;
+        await client.query('BEGIN');
+        for (const { id } of schools) {
+          await client.query("SELECT set_config('app.school_id', $1, true)", [id]);
+          for (const [key, role] of Object.entries(SYSTEM_ROLES)) {
+            const codes = pending.filter((c) => (role.permissions as string[]).includes(c));
+            if (!codes.length) continue;
+            await client.query(
+              `INSERT INTO role_permissions (school_id, role_id, permission_code)
+               SELECT $1, r.id, unnest($3::text[]) FROM roles r WHERE r.key = $2
+               ON CONFLICT DO NOTHING`,
+              [id, key, codes],
+            );
+          }
+        }
+        await client.query('INSERT INTO permission_rollouts (code) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING', [pending]);
+        await client.query('COMMIT');
+        log(`Rolled out ${pending.length} permission(s) to ${schools.length} school(s)`);
+      }
+      await client.query(`REVOKE INSERT, UPDATE, DELETE ON permission_rollouts FROM ${appRole}`);
+    }
     log('Migrations complete');
   } finally {
     await client.end();

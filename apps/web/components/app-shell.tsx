@@ -1,6 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Banknote,
   CalendarRange,
   ChevronDown,
   CreditCard,
@@ -9,10 +10,12 @@ import {
   LogOut,
   Menu,
   Moon,
+  ReceiptText,
   School,
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sun,
   Users,
   UserPlus,
@@ -39,9 +42,12 @@ const NAV: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
-    group: 'Finance',
+    group: 'Fees',
     items: [
-      { href: '#', label: 'Fees', icon: <Wallet className="h-4 w-4" />, soon: true },
+      { href: '/fees/collect', label: 'Fee counter', icon: <Wallet className="h-4 w-4" />, perms: ['payments.collect'] },
+      { href: '/fees/invoices', label: 'Vouchers', icon: <ReceiptText className="h-4 w-4" />, perms: ['fees.read'] },
+      { href: '/fees/payments', label: 'Payments', icon: <Banknote className="h-4 w-4" />, perms: ['fees.read', 'payments.collect'] },
+      { href: '/fees/setup', label: 'Fee setup', icon: <SlidersHorizontal className="h-4 w-4" />, perms: ['fees.manage', 'fees.read'] },
       { href: '#', label: 'Payroll', icon: <CreditCard className="h-4 w-4" />, soon: true },
     ],
   },

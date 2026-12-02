@@ -33,6 +33,8 @@ import {
   TransferDialog,
 } from '@/components/student-dialogs';
 import { Avatar, Badge, Button, Card, CardHeader, DL, EmptyState, PageLoader, Table, Tabs, Td, Th, cn } from '@/components/ui';
+import { StudentFeesTab } from '@/components/student-fees';
+import { FEE_STATUS_TONE, fmtRs } from '@/lib/money';
 import { ApiError, api, errorMessage } from '@/lib/api';
 import { ACTION_LABELS, age, fmtDate, fmtDateTime, titleCase } from '@/lib/format';
 
@@ -199,6 +201,9 @@ export default function StudentProfilePage() {
                 <ArrowLeftRight className="h-4 w-4" /> Move section
               </Button>
             )}
+            {access.canCollectFee && s.status === 'active' && (
+              <Link href={`/fees/collect?studentId=${id}`}><Button size="sm"><Wallet className="h-4 w-4" /> Collect fee</Button></Link>
+            )}
             {access.canChangeStatus && (
               <Button variant="secondary" size="sm" onClick={() => setDialog('status')}>
                 Change status
@@ -214,7 +219,13 @@ export default function StudentProfilePage() {
       {/* Summary cards */}
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <SummaryCard icon={<GraduationCap className="h-3.5 w-3.5" />} label="Class" value={cur ? `${cur.className} - ${cur.sectionName}` : 'Not enrolled'} sub={cur ? cur.academicYear : undefined} />
-        {access.canSeeFees && <SummaryCard icon={<Wallet className="h-3.5 w-3.5" />} label="Fee status" value="Fee module not active" pending />}
+        {access.canSeeFees && data.summary.fees && (
+          <button className="text-left" onClick={() => setTab('fees')}>
+            <SummaryCard icon={<Wallet className="h-3.5 w-3.5" />} label="Fee status"
+              value={data.summary.fees.status === 'none' ? 'No vouchers yet' : <span className="whitespace-nowrap">{fmtRs(data.summary.fees.outstanding)}</span>}
+              sub={data.summary.fees.status === 'none' ? undefined : <Badge tone={FEE_STATUS_TONE[data.summary.fees.status]}>{data.summary.fees.outstanding ? `${data.summary.fees.status} · outstanding` : 'all paid'}</Badge>} pending={data.summary.fees.status === 'none'} />
+          </button>
+        )}
         <SummaryCard icon={<CalendarCheck className="h-3.5 w-3.5" />} label="Attendance" value="Attendance module not active" pending />
         <SummaryCard icon={<Star className="h-3.5 w-3.5" />} label="Academic grade" value="Results module not active" pending />
         <SummaryCard icon={<Bus className="h-3.5 w-3.5" />} label="Transport" value="Not assigned" pending />
@@ -364,7 +375,7 @@ export default function StudentProfilePage() {
             </div>
           )}
 
-          {tab === 'fees' && <ModulePending name="Fee management" icon={<Wallet className="h-5 w-5" />} />}
+          {tab === 'fees' && <StudentFeesTab studentId={id} canCollect={!!access.canCollectFee} canConcession={!!access.canConcession} />}
           {tab === 'attendance' && <ModulePending name="Attendance" icon={<CalendarCheck className="h-5 w-5" />} />}
 
           {tab === 'documents' && (

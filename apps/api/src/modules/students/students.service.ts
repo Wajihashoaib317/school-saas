@@ -21,6 +21,7 @@ import { SchoolAuth, can } from '../../common/auth';
 import { decryptField, encryptField } from '../../common/crypto';
 import { AppError, badRequest, conflict, forbidden, notFound, parse } from '../../common/errors';
 import { StorageService } from '../../common/storage.service';
+import { FeesService } from '../fees/fees.service';
 
 export type UploadedFile = { buffer: Buffer; mimetype: string; originalname: string; size: number };
 
@@ -39,7 +40,7 @@ const SORTS: Record<string, string> = {
 
 @Injectable()
 export class StudentsService {
-  constructor(private db: DbService, private storage: StorageService) {}
+  constructor(private db: DbService, private storage: StorageService, private fees: FeesService) {}
 
   /** Teachers (students.read_assigned) only see students actively enrolled in their sections. */
   private scope(auth: SchoolAuth, params: unknown[], alias = 's') {
@@ -320,7 +321,8 @@ export class StudentsService {
       );
       const { medical_notes_enc, ...student } = s!;
       const current = enrollments.find((e) => e.status === 'active') ?? null;
-      const canSeeFees = can(auth, 'students.read_fees');
+      const canSeeFees = can(auth, 'students.read_fees') || can(auth, 'fees.read');
+      const feeSummary = canSeeFees ? await this.fees.studentSummary(tx, id) : null;
       return {
         student: { ...student, medicalNotes: decryptField(medKey(auth.schoolId), medical_notes_enc) },
         currentEnrollment: current,
@@ -336,7 +338,7 @@ export class StudentsService {
         timeline,
         // Modules not built yet report themselves as not enabled; the UI shows that state honestly.
         summary: {
-          fees: canSeeFees ? { enabled: false, module: 'Fee management' } : null,
+          fees: feeSummary,
           attendance: { enabled: false, module: 'Attendance' },
           academics: { enabled: false, module: 'Exams & results' },
           transport: { enabled: false, module: 'Transport' },
@@ -346,6 +348,8 @@ export class StudentsService {
           canChangeStatus: can(auth, 'students.status'),
           canPromote: can(auth, 'students.promote'),
           canAddNote: can(auth, 'students.write') || can(auth, 'students.read_assigned'),
+          canCollectFee: can(auth, 'payments.collect'),
+          canConcession: can(auth, 'fees.concession'),
           canSeeFees,
         },
       };

@@ -220,3 +220,90 @@ export const noteSchema = z.object({
 });
 
 export const DOCUMENT_KINDS = ['b_form', 'birth_certificate', 'previous_result', 'leaving_certificate', 'medical', 'other'] as const;
+
+// ---------- Fees & payments (all amounts are integer paisa) ----------
+const paisa = z.number().int().min(0).max(100_000_000_00);
+const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM');
+
+export const FEE_FREQUENCIES = ['monthly', 'one_time', 'annual'] as const;
+export const PAYMENT_METHODS = ['cash', 'bank', 'cheque', 'jazzcash', 'easypaisa', 'online'] as const;
+export const CONCESSION_KINDS = ['discount', 'scholarship', 'sibling', 'staff_child', 'other'] as const;
+
+export const feeSettingsSchema = z.object({
+  dueDay: z.number().int().min(1).max(28),
+  lateFee: paisa,
+  receiptFormat: z.enum(['a4', 'a5', 'thermal']),
+  voucherNote: optionalText(300),
+});
+
+export const feeHeadSchema = z.object({
+  name: trimmed(60),
+  frequency: z.enum(FEE_FREQUENCIES),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(1000).default(0),
+});
+
+export const feeStructureSchema = z.object({
+  academicYearId: z.string().uuid(),
+  items: z
+    .array(z.object({ classId: z.string().uuid(), feeHeadId: z.string().uuid(), amount: paisa }))
+    .max(2000),
+});
+
+export const concessionSchema = z
+  .object({
+    feeHeadId: z.string().uuid().nullable().optional(),
+    kind: z.enum(CONCESSION_KINDS),
+    mode: z.enum(['percent', 'fixed']),
+    value: z.number().int().positive(), // percent: basis points (1000 = 10%), fixed: paisa
+    reason: trimmed(300),
+    validFrom: isoDate,
+    validTo: isoDate.nullable().optional(),
+  })
+  .refine((v) => v.mode !== 'percent' || v.value <= 10000, { message: 'Percent cannot exceed 100%', path: ['value'] })
+  .refine((v) => !v.validTo || v.validTo >= v.validFrom, { message: 'End date must be after start date', path: ['validTo'] });
+
+export const generateInvoicesSchema = z.object({
+  period,
+  classId: z.string().uuid().optional(),
+  sectionId: z.string().uuid().optional(),
+  studentIds: z.array(z.string().uuid()).max(5000).optional(),
+  dueDate: isoDate.optional(),
+  dryRun: z.boolean().default(false),
+});
+
+export const voidInvoiceSchema = z.object({ reason: trimmed(300) });
+export const lateFeeSchema = z.object({ asOf: isoDate });
+
+export const createPaymentSchema = z.object({
+  studentId: z.string().uuid(),
+  amount: z.number().int().positive().max(100_000_000_00),
+  method: z.enum(PAYMENT_METHODS),
+  reference: optionalText(100),
+  paidOn: isoDate,
+  notes: optionalText(300),
+  invoiceIds: z.array(z.string().uuid()).max(36).optional(),
+});
+export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
+
+export const reversePaymentSchema = z.object({ reason: trimmed(300) });
+
+export const invoiceListQuerySchema = z.object({
+  period: period.optional(),
+  status: z.enum(['unpaid', 'partial', 'paid', 'void', 'open', 'overdue']).optional(),
+  classId: z.string().uuid().optional(),
+  studentId: z.string().uuid().optional(),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const paymentListQuerySchema = z.object({
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  method: z.enum(PAYMENT_METHODS).optional(),
+  status: z.enum(['posted', 'reversed']).optional(),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
