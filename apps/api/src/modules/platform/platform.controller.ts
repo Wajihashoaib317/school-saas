@@ -4,11 +4,29 @@ import type { Request, Response } from 'express';
 import { Auth, ClientMeta, PlatformAuth, PlatformOnly, Public, assertCsrfHeader } from '../../common/auth';
 import { clearPlatformCookies, setPlatformCookies, wantsTokenBody } from '../auth/cookies';
 import { PlatformService } from './platform.service';
+import { MailerService } from '../../common/mailer.service';
+import { badRequest } from '../../common/errors';
 
 @Controller('platform')
 @PlatformOnly()
 export class PlatformController {
-  constructor(private platform: PlatformService) {}
+  constructor(private platform: PlatformService, private mailer: MailerService) {}
+
+  @Get('email')
+  emailStatus() {
+    return { provider: this.mailer.provider, configured: this.mailer.configured };
+  }
+
+  @Post('email/test')
+  @HttpCode(200)
+  async emailTest(@Body() body: { to?: string }) {
+    const to = String(body?.to ?? '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw badRequest('Enter a valid email address');
+    if (!this.mailer.configured) throw badRequest('Email is not set up yet. Add EMAIL_PROVIDER, EMAIL_API_KEY and EMAIL_FROM in the server settings.');
+    const ok = await this.mailer.send({ to, subject: 'Takhti test email', text: 'This is a test email from Takhti. If you can read this, email is working.' });
+    if (!ok) throw badRequest('The email service refused the message. Check the API key and sender address (see server logs).');
+    return { ok: true };
+  }
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })

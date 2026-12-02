@@ -25,6 +25,14 @@ const envSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().default(15 * 60),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(30),
+  // Outgoing email. brevo / resend use HTTPS (works on hosts that block SMTP ports, e.g. Render free); smtp needs ports 465/587.
+  EMAIL_PROVIDER: z.enum(['log', 'brevo', 'resend', 'smtp']).optional(),
+  EMAIL_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(), // e.g. "Takhti <no-reply@takhti.online>"
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

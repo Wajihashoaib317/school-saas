@@ -88,6 +88,27 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+function EmailCard() {
+  const status = useQuery({ queryKey: ['platform-email'], queryFn: () => api.get('/platform/email') });
+  const [to, setTo] = useState('');
+  const test = useMutation({ mutationFn: () => api.post('/platform/email/test', { to }), onSuccess: () => toast.success(`Test email sent to ${to}`) });
+  return (
+    <Card className="mt-6">
+      <CardHeader title="Email" description="Used for password reset emails." />
+      <div className="space-y-3 p-5 text-sm">
+        {status.data && (
+          <p>Status: {status.data.configured ? <Badge tone="active" className="normal-case">Working via {status.data.provider}</Badge> : <Badge tone="inactive" className="normal-case">Not set up</Badge>}</p>
+        )}
+        <ErrorNote message={test.error ? errorMessage(test.error) : null} />
+        <div className="flex max-w-md gap-2">
+          <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="your@email.com" aria-label="Test email address" />
+          <Button variant="secondary" disabled={!to} loading={test.isPending} onClick={() => test.mutate()}>Send test</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export default function PlatformPage() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -155,6 +176,7 @@ export default function PlatformPage() {
             </Table>
           )}
         </Card>
+        <EmailCard />
       </main>
       {dialog === 'school' && plans.data && <SchoolDialog plans={plans.data} onClose={() => setDialog(null)} />}
       {dialog === 'plan' && <PlanDialog onClose={() => setDialog(null)} />}

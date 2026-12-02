@@ -31,3 +31,9 @@ services:
         value: "true"
       - key: TRUST_PROXY_HOPS
         value: "1"
+      - key: EMAIL_PROVIDER           # brevo or resend (Render free blocks SMTP ports)
+        sync: false
+      - key: EMAIL_API_KEY            # API key from Brevo / Resend
+        sync: false
+      - key: EMAIL_FROM               # e.g. Takhti <no-reply@takhti.online>
+        sync: false
