@@ -23,6 +23,8 @@ import { FeesService } from './modules/fees/fees.service';
 import { StaffController } from './modules/staff/staff.controller';
 import { StaffService } from './modules/staff/staff.service';
 import { PayrollService } from './modules/staff/payroll.service';
+import { BankImportController } from './modules/fees/bank-import.controller';
+import { BankImportService } from './modules/fees/bank-import.service';
 import { HealthController } from './modules/health.controller';
 
 @Global()
@@ -41,6 +43,7 @@ import { HealthController } from './modules/health.controller';
     DashboardController,
     FeesController,
     StaffController,
+    BankImportController,
   ],
   providers: [
     DbService,
@@ -54,6 +57,7 @@ import { HealthController } from './modules/health.controller';
     FeesService,
     StaffService,
     PayrollService,
+    BankImportService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },

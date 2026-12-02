@@ -30,3 +30,5 @@ export const currentPeriod = () => {
 };
 
 export const FEE_STATUS_TONE: Record<string, string> = { paid: 'active', pending: 'inactive', overdue: 'withdrawn', none: 'cancelled', unpaid: 'withdrawn', partial: 'inactive', void: 'cancelled' };
+
+export const BANK_GROUPS: [string, string][] = [['Banks', 'bank'], ['Islamic banks', 'islamic'], ['Microfinance banks', 'microfinance'], ['Mobile wallets', 'wallet'], ['Other', 'other']];

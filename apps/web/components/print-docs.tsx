@@ -5,6 +5,7 @@ import { fmtDate } from '@/lib/format';
 import { METHOD_LABELS, fmtRs, periodLabel } from '@/lib/money';
 import { rupeesInWords } from '@/lib/words';
 import { TakhtiMark } from './logo';
+import { bankByKey } from '@school/shared';
 
 export function PrintToolbar({ format, onPrint }: { format?: string; onPrint?: () => void }) {
   return (
@@ -127,6 +128,14 @@ function VoucherCopy({ v, copy }: { v: any; copy: string }) {
           {v.settings?.lateFee > 0 && <p className="text-[11px] text-gray-700">After due date add late fee {fmtRs(v.settings.lateFee)}</p>}
         </div>
       </div>
+      {v.settings?.bankKey && (
+        <div className="mt-2 rounded border border-black/40 px-2 py-1 text-[11px]">
+          <b>Pay online / bank:</b> {bankByKey(v.settings.bankKey)?.name}
+          {v.settings.bankAccountNo && <> · A/C <b className="font-mono">{v.settings.bankAccountNo}</b></>}
+          {v.settings.bankAccountTitle && <> ({v.settings.bankAccountTitle})</>}
+          <br />Write <b className="font-mono">{v.studentCode}</b> in the reference / remarks so your payment is added automatically.
+        </div>
+      )}
       {v.settings?.voucherNote && <p className="mt-2 text-[11px] text-gray-700">{v.settings.voucherNote}</p>}
       <div className="mt-5 flex justify-end text-[11px] text-gray-700"><span className="border-t border-black/60 px-6 pt-0.5">Received with thanks</span></div>
     </div>

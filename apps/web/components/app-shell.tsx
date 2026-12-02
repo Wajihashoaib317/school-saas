@@ -5,6 +5,7 @@ import {
   CalendarRange,
   ChevronDown,
   Briefcase,
+  Landmark,
   CreditCard,
   GraduationCap,
   LayoutDashboard,
@@ -47,6 +48,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: '/fees/collect', label: 'Fee counter', icon: <Wallet className="h-4 w-4" />, perms: ['payments.collect'] },
       { href: '/fees/invoices', label: 'Vouchers', icon: <ReceiptText className="h-4 w-4" />, perms: ['fees.read'] },
+      { href: '/fees/bank', label: 'Bank statement', icon: <Landmark className="h-4 w-4" />, perms: ['payments.collect'] },
       { href: '/fees/payments', label: 'Payments', icon: <Banknote className="h-4 w-4" />, perms: ['fees.read', 'payments.collect'] },
       { href: '/fees/setup', label: 'Fee setup', icon: <SlidersHorizontal className="h-4 w-4" />, perms: ['fees.manage', 'fees.read'] },
     ],

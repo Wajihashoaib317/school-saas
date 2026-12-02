@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BANK_KEYS } from './banks';
 
 const trimmed = (max: number) => z.string().trim().min(1, 'Required').max(max);
 const optionalText = (max: number) =>
@@ -234,6 +235,9 @@ export const feeSettingsSchema = z.object({
   lateFee: paisa,
   receiptFormat: z.enum(['a4', 'a5', 'thermal']),
   voucherNote: optionalText(300),
+  bankKey: z.union([z.enum(BANK_KEYS), z.literal(''), z.null()]).optional().transform((v) => (v ? v : null)),
+  bankAccountTitle: optionalText(100).optional(),
+  bankAccountNo: optionalText(40).optional(),
 });
 
 export const feeHeadSchema = z.object({
@@ -360,3 +364,18 @@ export const payslipAdjustSchema = z.object({
 
 export const markPaidSchema = z.object({ paidOn: isoDate, method: z.enum(['cash', 'bank', 'cheque']) });
 export const cancelRunSchema = z.object({ reason: trimmed(200) });
+
+// ---------- Bank statement import ----------
+export const bankImportMappingSchema = z
+  .object({
+    date: z.string().min(1, 'Choose the date column'),
+    description: z.string().optional(),
+    reference: z.string().optional(),
+    credit: z.string().optional(),
+    debit: z.string().optional(),
+    amount: z.string().optional(),
+    type: z.string().optional(),
+  })
+  .refine((m) => m.credit || m.amount, { message: 'Choose the credit (deposit) or amount column', path: ['credit'] });
+
+export const bankRowAssignSchema = z.object({ studentId: z.string().uuid().nullable() });

@@ -56,4 +56,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'payroll.approve': 'Payroll approved',
   'payroll.paid': 'Payroll marked paid',
   'payroll.cancel': 'Payroll cancelled',
+  'bank.import': 'Bank statement uploaded',
+  'bank.assign': 'Bank deposit matched by hand',
+  'bank.post': 'Bank deposits added as payments',
 };

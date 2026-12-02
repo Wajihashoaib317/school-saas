@@ -53,9 +53,12 @@ async function nextNumber(tx: Tx, key: string, prefix: string) {
 
 async function getSettings(tx: Tx) {
   const s = await tx.one(
-    `SELECT due_day AS "dueDay", late_fee AS "lateFee", receipt_format AS "receiptFormat", voucher_note AS "voucherNote" FROM fee_settings`,
+    `SELECT due_day AS "dueDay", late_fee AS "lateFee", receipt_format AS "receiptFormat", voucher_note AS "voucherNote",
+            bank_key AS "bankKey", bank_account_title AS "bankAccountTitle", bank_account_no AS "bankAccountNo" FROM fee_settings`,
   );
-  return s ? { ...s, lateFee: n(s.lateFee) } : { dueDay: 10, lateFee: 0, receiptFormat: 'a5', voucherNote: null };
+  return s
+    ? { ...s, lateFee: n(s.lateFee) }
+    : { dueDay: 10, lateFee: 0, receiptFormat: 'a5', voucherNote: null, bankKey: null, bankAccountTitle: null, bankAccountNo: null };
 }
 
 type Line = { feeHeadId: string | null; description: string; amount: number; concession: number };
@@ -78,9 +81,11 @@ export class FeesService {
     return this.db.tenant(auth.schoolId, async (tx) => {
       const before = await getSettings(tx);
       await tx.query(
-        `INSERT INTO fee_settings (school_id, due_day, late_fee, receipt_format, voucher_note) VALUES ($1,$2,$3,$4,$5)
-         ON CONFLICT (school_id) DO UPDATE SET due_day = $2, late_fee = $3, receipt_format = $4, voucher_note = $5, updated_at = now()`,
-        [auth.schoolId, p.dueDay, p.lateFee, p.receiptFormat, p.voucherNote],
+        `INSERT INTO fee_settings (school_id, due_day, late_fee, receipt_format, voucher_note, bank_key, bank_account_title, bank_account_no)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (school_id) DO UPDATE SET due_day = $2, late_fee = $3, receipt_format = $4, voucher_note = $5,
+           bank_key = $6, bank_account_title = $7, bank_account_no = $8, updated_at = now()`,
+        [auth.schoolId, p.dueDay, p.lateFee, p.receiptFormat, p.voucherNote, p.bankKey ?? null, p.bankAccountTitle ?? null, p.bankAccountNo ?? null],
       );
       await audit(tx, auth, { action: 'fees.settings', entity: 'fee_settings', before, after: p });
       return getSettings(tx);

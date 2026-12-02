@@ -1,4 +1,6 @@
 'use client';
+import { BANKS } from '@school/shared';
+import { BANK_GROUPS } from '@/lib/money';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Save } from 'lucide-react';
 import Link from 'next/link';
@@ -130,9 +132,10 @@ function SettingsTab() {
   const can = useCan();
   const { data } = useQuery({ queryKey: ['fee-settings'], queryFn: () => api.get('/fees/settings') });
   const [v, setV] = useState<any>(null);
-  useEffect(() => { if (data && !v) setV({ ...data, lateFee: String(toRupees(data.lateFee)), voucherNote: data.voucherNote ?? '' }); }, [data, v]);
+  useEffect(() => { if (data && !v) setV({ ...data, lateFee: String(toRupees(data.lateFee)), voucherNote: data.voucherNote ?? '', bankKey: data.bankKey ?? '', bankAccountTitle: data.bankAccountTitle ?? '', bankAccountNo: data.bankAccountNo ?? '' }); }, [data, v]);
   const save = useMutation({
-    mutationFn: () => api.put('/fees/settings', { dueDay: Number(v.dueDay), lateFee: toPaisa(v.lateFee || 0), receiptFormat: v.receiptFormat, voucherNote: v.voucherNote }),
+    mutationFn: () => api.put('/fees/settings', { dueDay: Number(v.dueDay), lateFee: toPaisa(v.lateFee || 0), receiptFormat: v.receiptFormat, voucherNote: v.voucherNote,
+      bankKey: v.bankKey || null, bankAccountTitle: v.bankAccountTitle, bankAccountNo: v.bankAccountNo }),
     onSuccess: () => { toast.success('Fee settings saved'); qc.invalidateQueries({ queryKey: ['fee-settings'] }); },
   });
   if (!v) return <PageLoader />;
@@ -150,6 +153,22 @@ function SettingsTab() {
         </Select>
       </Field>
       <Field label="Note printed on vouchers" hint="e.g. bank account number, counter timings"><Textarea value={v.voucherNote} disabled={dis} onChange={(e) => setV({ ...v, voucherNote: e.target.value })} /></Field>
+      <div className="rounded-xl border p-4">
+        <p className="text-sm font-medium">School bank / wallet account</p>
+        <p className="mb-3 text-xs text-fg-muted">Printed on vouchers. Parents are asked to write the Student ID in the reference, so deposits can be added automatically from your bank statement.</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Bank / wallet" className="sm:col-span-2">
+            <Select value={v.bankKey} disabled={dis} onChange={(e) => setV({ ...v, bankKey: e.target.value })}>
+              <option value="">— Not set —</option>
+              {BANK_GROUPS.map(([label, kind]) => (
+                <optgroup key={kind} label={label}>{BANKS.filter((b) => b.kind === kind).map((b) => <option key={b.key} value={b.key}>{b.name}</option>)}</optgroup>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Account title"><Input value={v.bankAccountTitle} disabled={dis} onChange={(e) => setV({ ...v, bankAccountTitle: e.target.value })} placeholder="e.g. Al-Noor Public School" /></Field>
+          <Field label="Account no. / IBAN / wallet no."><Input value={v.bankAccountNo} disabled={dis} onChange={(e) => setV({ ...v, bankAccountNo: e.target.value })} /></Field>
+        </div>
+      </div>
       {!dis && <Button loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button>}
     </div>
   );
