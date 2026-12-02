@@ -1,0 +1,33 @@
+# Render Blueprint — Takhti on the free plan (one web service running the API and the web app).
+# Database: Neon Postgres (free). Paste its connection string as DATABASE_OWNER_URL when Render asks.
+services:
+  - type: web
+    name: takhti
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: bash deploy/render-build.sh
+    startCommand: bash deploy/render-start.sh
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_OWNER_URL       # Neon connection string (owner role). Asked at setup.
+        sync: false
+      - key: SUPER_ADMIN_EMAIL        # Your email for the platform console. Asked at setup.
+        sync: false
+      - key: SUPER_ADMIN_PASSWORD     # Choose a strong password (10+ chars, letters + numbers). Asked at setup.
+        sync: false
+      - key: APP_DB_PASSWORD          # Password for the restricted app role; generated once by Render.
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_SEED          # Encryption key material. Never change it after go-live.
+        generateValue: true
+      - key: STORAGE_DRIVER
+        value: db
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"

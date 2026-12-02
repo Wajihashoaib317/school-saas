@@ -588,7 +588,7 @@ export class StudentsService {
       return (await tx.one('SELECT photo_key FROM students WHERE id = $1', [id]))?.photo_key;
     });
     if (!key) throw notFound('Photo');
-    return this.storage.open(auth.schoolId, key);
+    return await this.storage.open(auth.schoolId, key);
   }
 
   // ---------------- Documents ----------------
@@ -637,7 +637,7 @@ export class StudentsService {
       );
     });
     if (!d) throw notFound('Document');
-    return { stream: this.storage.open(auth.schoolId, d.storage_key), mime: d.mime as string, fileName: d.file_name as string };
+    return { stream: await this.storage.open(auth.schoolId, d.storage_key), mime: d.mime as string, fileName: d.file_name as string };
   }
 
   async removeDocument(auth: SchoolAuth, id: string, docId: string) {

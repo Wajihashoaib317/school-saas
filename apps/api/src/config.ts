@@ -15,6 +15,7 @@ const envSchema = z.object({
   WEB_ORIGIN: z.string().default('http://localhost:3000'),
   TENANT_BASE_DOMAIN: z.string().optional().transform((v) => (v ? v.toLowerCase() : undefined)),
   STORAGE_DIR: z.string().default('./storage'),
+  STORAGE_DRIVER: z.enum(['local', 'db']).default('local'),
   COOKIE_SECURE: z
     .string()
     .optional()
