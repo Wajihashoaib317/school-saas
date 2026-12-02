@@ -22,6 +22,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   SlidersHorizontal,
   Sun,
   Users,
@@ -39,7 +40,13 @@ import { Avatar, Badge, cn } from './ui';
 
 type NavItem = { href: string; label: string; icon: ReactNode; perms?: string[]; soon?: boolean };
 const NAV: { group: string; items: NavItem[] }[] = [
-  { group: '', items: [{ href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" />, perms: ['dashboard.read'] }] },
+  {
+    group: '',
+    items: [
+      { href: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" />, perms: ['dashboard.read'] },
+      { href: '/assistant', label: 'AI assistant', icon: <Sparkles className="h-4 w-4" />, perms: ['ai.use'] },
+    ],
+  },
   {
     group: 'Students',
     items: [

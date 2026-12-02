@@ -37,3 +37,5 @@ services:
         sync: false
       - key: EMAIL_FROM               # e.g. Takhti <no-reply@takhti.online>
         sync: false
+      - key: ANTHROPIC_API_KEY        # Optional: turns on the AI assistant (console.anthropic.com)
+        sync: false

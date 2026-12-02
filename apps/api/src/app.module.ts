@@ -33,6 +33,8 @@ import { FinanceController } from './modules/finance/finance.controller';
 import { FinanceService } from './modules/finance/finance.service';
 import { PortalAdminController, PortalController } from './modules/portal/portal.controller';
 import { PortalService } from './modules/portal/portal.service';
+import { AiController } from './modules/ai/ai.controller';
+import { AiService } from './modules/ai/ai.service';
 import { HealthController } from './modules/health.controller';
 
 @Global()
@@ -57,6 +59,7 @@ import { HealthController } from './modules/health.controller';
     FinanceController,
     PortalAdminController,
     PortalController,
+    AiController,
   ],
   providers: [
     DbService,
@@ -75,6 +78,7 @@ import { HealthController } from './modules/health.controller';
     ExamsService,
     FinanceService,
     PortalService,
+    AiService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },

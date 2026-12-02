@@ -80,4 +80,5 @@ export const ACTION_LABELS: Record<string, string> = {
   'portal.invite': 'Parent portal code sent',
   'portal.disable': 'Parent portal access turned off',
   'portal.activated': 'Parent opened the portal',
+  'ai.chat': 'AI assistant question',
 };
