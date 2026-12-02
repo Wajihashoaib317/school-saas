@@ -22,6 +22,7 @@ import { decryptField, encryptField } from '../../common/crypto';
 import { AppError, badRequest, conflict, forbidden, notFound, parse } from '../../common/errors';
 import { StorageService } from '../../common/storage.service';
 import { AttendanceService } from '../attendance/attendance.service';
+import { ExamsService } from '../exams/exams.service';
 import { FeesService } from '../fees/fees.service';
 
 export type UploadedFile = { buffer: Buffer; mimetype: string; originalname: string; size: number };
@@ -41,7 +42,7 @@ const SORTS: Record<string, string> = {
 
 @Injectable()
 export class StudentsService {
-  constructor(private db: DbService, private storage: StorageService, private fees: FeesService, private attendance: AttendanceService) {}
+  constructor(private db: DbService, private storage: StorageService, private fees: FeesService, private attendance: AttendanceService, private exams: ExamsService) {}
 
   /** Teachers (students.read_assigned) only see students actively enrolled in their sections. */
   private scope(auth: SchoolAuth, params: unknown[], alias = 's') {
@@ -325,6 +326,8 @@ export class StudentsService {
       const canSeeFees = can(auth, 'students.read_fees') || can(auth, 'fees.read');
       const feeSummary = canSeeFees ? await this.fees.studentSummary(tx, id) : null;
       const att = await this.attendance.studentSummary(tx, id);
+      const canResults = can(auth, 'exams.read') || can(auth, 'exams.manage') || can(auth, 'exams.marks');
+      const latest = canResults ? (await this.exams.studentResults(tx, auth, id)).find((r) => r.percent != null) : undefined;
       return {
         student: { ...student, medicalNotes: decryptField(medKey(auth.schoolId), medical_notes_enc) },
         currentEnrollment: current,
@@ -342,7 +345,7 @@ export class StudentsService {
         summary: {
           fees: feeSummary,
           attendance: { enabled: true, percent: att.percent, present: att.present, absent: att.absent, late: att.late, leave: att.leave, total: att.total },
-          academics: { enabled: false, module: 'Exams & results' },
+          academics: { enabled: canResults, latest: latest ? { examId: latest.examId, name: latest.name, percent: latest.percent, grade: latest.grade, result: latest.result, position: latest.position, status: latest.status } : null },
           transport: { enabled: false, module: 'Transport' },
         },
         access: {

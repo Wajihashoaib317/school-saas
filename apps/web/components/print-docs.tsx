@@ -202,3 +202,76 @@ export function Payslip({ p, school, period }: { p: any; school: any; period: st
     </div>
   );
 }
+
+/** Exam report card on one A4 page. `r` is the report-card API response. */
+export function ReportCard({ r }: { r: any }) {
+  const st = r.student;
+  return (
+    <div className="report-card mx-auto w-full max-w-[190mm] break-inside-avoid p-6 text-[12.5px] leading-snug print:p-0">
+      <div className="text-center">
+        <p className="text-xl font-bold">{r.school?.name}</p>
+        {(r.school?.address || r.school?.phone) && <p className="text-[11px] text-gray-700">{[r.school.address, r.school.phone].filter(Boolean).join(' · ')}</p>}
+        <p className="mt-2 inline-block border-y border-black/70 px-4 py-0.5 text-sm font-semibold uppercase tracking-wide">Report card · {r.exam.name} · {r.yearName}</p>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-x-8">
+        <Row k="Student" v={<b>{st.fullName}</b>} />
+        <Row k="Class" v={`${r.section.className} – ${r.section.sectionName}`} />
+        <Row k="Father / Guardian" v={st.guardianName ?? '—'} />
+        <Row k="Roll no." v={st.rollNo ?? '—'} />
+        <Row k="Student ID" v={st.studentCode} />
+        <Row k="Admission no." v={st.admissionNo} />
+      </div>
+      <table className="mt-4 w-full border-collapse">
+        <thead>
+          <tr className="border-y border-black/70 text-left">
+            <th className="py-1.5">Subject</th><th className="py-1.5 text-right">Total</th><th className="py-1.5 text-right">Pass</th>
+            <th className="py-1.5 text-right">Obtained</th><th className="py-1.5 text-center">Grade</th><th className="py-1.5 text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {r.subjects.map((s: any) => {
+            const c = st.marks[s.subjectId] ?? {};
+            return (
+              <tr key={s.subjectId} className="border-b border-gray-300">
+                <td className="py-1.5">{s.name}</td>
+                <td className="py-1.5 text-right tabular-nums">{s.maxMarks}</td>
+                <td className="py-1.5 text-right tabular-nums">{s.passMarks}</td>
+                <td className={`py-1.5 text-right font-medium tabular-nums ${c.passed === false ? 'text-red-700' : ''}`}>{c.absent ? 'Absent' : c.marks ?? '—'}</td>
+                <td className="py-1.5 text-center font-semibold">{c.grade ?? '—'}</td>
+                <td className="py-1.5 text-center">{c.passed == null ? '—' : c.passed ? 'Pass' : 'Fail'}</td>
+              </tr>
+            );
+          })}
+          <tr className="border-b border-black/70 font-semibold">
+            <td className="py-1.5">Total</td><td className="py-1.5 text-right">{r.maxTotal}</td><td /><td className="py-1.5 text-right">{st.complete ? st.obtained : '—'}</td><td /><td />
+          </tr>
+        </tbody>
+      </table>
+      <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+        {[
+          ['Percentage', st.percent != null ? `${st.percent}%` : '—'],
+          ['Grade', st.grade ?? '—'],
+          ['Position', st.position ? `${st.position} of ${r.classSize}` : '—'],
+          ['Result', st.result === 'pass' ? 'PASS' : st.result === 'fail' ? 'FAIL' : 'Incomplete'],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded border border-black/60 py-2">
+            <p className="text-[10px] uppercase text-gray-600">{k}</p>
+            <p className={`text-base font-bold ${k === 'Result' && st.result === 'fail' ? 'text-red-700' : ''}`}>{v}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-x-8">
+        <Row k="Class average" v={r.classAverage != null ? `${r.classAverage}%` : '—'} />
+        <Row k="Attendance (this year)" v={r.attendance?.total ? `${r.attendance.present} of ${r.attendance.total} ${r.attendance.total === 1 ? "day" : "days"} (${r.attendance.percent}%)` : '—'} />
+      </div>
+      {st.gradeRemark && <p className="mt-2"><b>Performance:</b> {st.gradeRemark}</p>}
+      <div className="mt-2 min-h-[48px] rounded border border-black/40 p-2"><b>Teacher's remarks:</b> {st.remark ?? ''}</div>
+      <div className="mt-12 flex justify-between text-[11px]">
+        <span className="border-t border-black/60 px-6 pt-0.5">Class teacher</span>
+        <span className="border-t border-black/60 px-6 pt-0.5">Principal</span>
+        <span className="border-t border-black/60 px-6 pt-0.5">Parent / Guardian</span>
+      </div>
+      <p className="mt-3 text-[10px] text-gray-500">Grades: {r.bands.map((b: any) => `${b.grade} ≥ ${b.minPercent}%`).join(' · ')}</p>
+    </div>
+  );
+}

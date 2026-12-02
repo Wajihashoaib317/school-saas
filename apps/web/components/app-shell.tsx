@@ -4,6 +4,7 @@ import {
   Banknote,
   CalendarRange,
   ChevronDown,
+  BookOpenCheck,
   Briefcase,
   CalendarCheck,
   ClipboardCheck,
@@ -51,6 +52,10 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/attendance', label: 'Mark attendance', icon: <CalendarCheck className="h-4 w-4" />, perms: ['attendance.mark', 'attendance.read', 'attendance.manage'] },
       { href: '/attendance/staff', label: 'Staff attendance', icon: <ClipboardCheck className="h-4 w-4" />, perms: ['attendance.manage', 'attendance.read'] },
     ],
+  },
+  {
+    group: 'Exams',
+    items: [{ href: '/exams', label: 'Exams & results', icon: <BookOpenCheck className="h-4 w-4" />, perms: ['exams.marks', 'exams.read', 'exams.manage'] }],
   },
   {
     group: 'Fees',

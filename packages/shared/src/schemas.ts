@@ -399,3 +399,33 @@ export const markStaffAttendanceSchema = z.object({
     .max(1000),
 });
 export const holidaySchema = z.object({ date: isoDate, name: trimmed(80) });
+
+// ---------- Exams & results ----------
+const marksNum = z.number().min(0).max(1000).multipleOf(0.01);
+export const subjectSchema = z.object({ name: trimmed(60), code: optionalText(20), sortOrder: z.number().int().min(0).max(999).default(0), isActive: z.boolean().optional() });
+export const classSubjectsSchema = z.object({ subjectIds: z.array(z.string().uuid()).max(30) });
+export const gradeScaleSchema = z.object({
+  bands: z
+    .array(z.object({ grade: trimmed(5), minPercent: z.number().min(0).max(100), remark: optionalText(60) }))
+    .min(2)
+    .max(15)
+    .refine((b) => new Set(b.map((x) => x.grade.toUpperCase())).size === b.length, 'Each grade must be different')
+    .refine((b) => b.some((x) => x.minPercent === 0), 'One grade must start at 0% (the lowest grade)'),
+});
+export const examSchema = z
+  .object({ name: trimmed(80), academicYearId: z.string().uuid(), startDate: isoDate.nullable().optional(), endDate: isoDate.nullable().optional() })
+  .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, { message: 'End date must be after start date', path: ['endDate'] });
+export const examClassSchema = z.object({
+  subjects: z
+    .array(z.object({ subjectId: z.string().uuid(), maxMarks: marksNum.positive(), passMarks: marksNum, examDate: isoDate.nullable().optional() }))
+    .max(30)
+    .refine((s) => s.every((x) => x.passMarks <= x.maxMarks), 'Pass marks cannot be more than total marks'),
+});
+export const marksEntrySchema = z.object({
+  subjectId: z.string().uuid(),
+  entries: z
+    .array(z.object({ studentId: z.string().uuid(), marks: marksNum.nullable(), absent: z.boolean().default(false), remarks: optionalText(100) }))
+    .min(1)
+    .max(300),
+});
+export const examRemarkSchema = z.object({ studentId: z.string().uuid(), remark: z.string().trim().max(300) });

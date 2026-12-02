@@ -33,6 +33,7 @@ import {
   TransferDialog,
 } from '@/components/student-dialogs';
 import { Avatar, Badge, Button, Card, CardHeader, DL, EmptyState, PageLoader, Table, Tabs, Td, Th, cn } from '@/components/ui';
+import { StudentResults } from '@/components/student-results';
 import { StudentAttendanceTab } from '@/components/student-attendance';
 import { StudentFeesTab } from '@/components/student-fees';
 import { FEE_STATUS_TONE, fmtRs } from '@/lib/money';
@@ -233,7 +234,12 @@ export default function StudentProfilePage() {
             sub={data.summary.attendance?.total ? `${data.summary.attendance.absent} absent · ${data.summary.attendance.late} late` : undefined}
             pending={!data.summary.attendance?.total} />
         </button>
-        <SummaryCard icon={<Star className="h-3.5 w-3.5" />} label="Academic grade" value="Results module not active" pending />
+        <button className="text-left" onClick={() => setTab('academics')}>
+          <SummaryCard icon={<Star className="h-3.5 w-3.5" />} label="Academic grade"
+            value={data.summary.academics?.latest ? `${data.summary.academics.latest.grade} · ${data.summary.academics.latest.percent}%` : 'No results yet'}
+            sub={data.summary.academics?.latest ? `${data.summary.academics.latest.name}${data.summary.academics.latest.position ? ` · position ${data.summary.academics.latest.position}` : ''}` : undefined}
+            pending={!data.summary.academics?.latest} />
+        </button>
         <SummaryCard icon={<Bus className="h-3.5 w-3.5" />} label="Transport" value="Not assigned" pending />
         <SummaryCard icon={<Users className="h-3.5 w-3.5" />} label="Siblings" value={siblings.length} sub={siblings.length ? siblings.map((x: any) => x.fullName.split(' ')[0]).join(', ') : 'None at this school'} />
       </div>
@@ -375,9 +381,12 @@ export default function StudentProfilePage() {
                   ))}
                 </ul>
               </section>
-              <section className="rounded-xl border border-dashed p-4 text-sm text-fg-muted">
-                Exams, marks, grades and positions appear here once the Exams & results module is active.
-              </section>
+              {data.summary.academics?.enabled && (
+                <section>
+                  <h3 className="mb-3 text-sm font-semibold">Exam results</h3>
+                  <StudentResults studentId={id} />
+                </section>
+              )}
             </div>
           )}
 

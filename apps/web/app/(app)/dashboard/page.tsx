@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarCheck, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, CalendarCheck, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Button, Card, CardHeader, EmptyState, PageHeader, PageLoader, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -68,7 +68,7 @@ export default function DashboardPage() {
           <StatCard label="Overdue students" value={data.fees.overdueStudents} hint={<Link href="/fees/invoices?status=overdue" className="text-brand hover:underline">View list</Link>} />
         </div>
       )}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.payroll ? (
           <StatCard
             label={`Payroll · ${periodLabel(data.payroll.period)}`}
@@ -84,6 +84,14 @@ export default function DashboardPage() {
           />
         ) : (
           <StatCard label="Staff" value={data.staffActive} hint="Active user accounts" />
+        )}
+        {data.exam && (
+          <StatCard
+            label={data.exam.name}
+            value={data.exam.status === 'published' ? 'Results published' : data.exam.expected ? `${Math.min(100, Math.round((data.exam.entered / data.exam.expected) * 100))}% marks entered` : 'Set up subjects'}
+            icon={<BookOpenCheck className="h-4 w-4" />}
+            hint={<Link href={`/exams/${data.exam.id}`} className="text-brand hover:underline">Open exam</Link>}
+          />
         )}
         {data.attendance ? (
           <StatCard
