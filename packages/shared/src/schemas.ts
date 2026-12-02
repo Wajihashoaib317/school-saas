@@ -307,3 +307,56 @@ export const paymentListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
+
+// ---------- Staff & payroll (amounts in paisa) ----------
+export const STAFF_STATUSES = ['active', 'on_leave', 'left'] as const;
+
+export const staffSchema = z.object({
+  fullName: trimmed(120),
+  gender: z.union([z.enum(GENDERS), z.literal(''), z.null(), z.undefined()]).transform((v) => (v ? v : null)),
+  phone: optionalPhone,
+  email: z.union([z.string().trim().toLowerCase().email(), z.literal(''), z.null(), z.undefined()]).transform((v) => (v ? v : null)),
+  cnic: z
+    .union([z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, 'CNIC format: 12345-1234567-1'), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v.replace(/-/g, '') : null)),
+  designation: trimmed(80),
+  department: optionalText(80),
+  joiningDate: isoDate,
+  bankName: optionalText(80),
+  bankAccount: z
+    .union([z.string().trim().regex(/^[A-Za-z0-9 -]{6,34}$/, 'Enter a valid account number or IBAN'), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v.replace(/[\s-]/g, '').toUpperCase() : null)),
+  address: optionalText(300),
+  notes: optionalText(500),
+  userId: z.string().uuid().nullable().optional(),
+});
+export const createStaffSchema = staffSchema.extend({ basic: paisa });
+export const updateStaffSchema = staffSchema.partial().extend({
+  status: z.enum(STAFF_STATUSES).optional(),
+  leavingDate: isoDate.nullable().optional(),
+});
+
+export const salaryRevisionSchema = z.object({ basic: paisa, effectiveFrom: isoDate, reason: trimmed(200) });
+
+export const salaryComponentsSchema = z.object({
+  components: z
+    .array(z.object({ kind: z.enum(['allowance', 'deduction']), name: trimmed(60), amount: z.number().int().positive() }))
+    .max(30),
+});
+
+export const advanceSchema = z
+  .object({ amount: z.number().int().positive(), monthlyRecovery: z.number().int().positive(), issuedOn: isoDate, reason: trimmed(200) })
+  .refine((v) => v.monthlyRecovery <= v.amount, { message: 'Monthly recovery cannot be more than the advance', path: ['monthlyRecovery'] });
+
+export const payrollRunSchema = z.object({ period });
+
+export const payslipAdjustSchema = z.object({
+  bonus: paisa.optional(),
+  extraDeduction: paisa.optional(),
+  advanceRecovery: paisa.optional(),
+  daysPayable: z.number().int().min(0).max(31).optional(),
+  note: optionalText(200),
+});
+
+export const markPaidSchema = z.object({ paidOn: isoDate, method: z.enum(['cash', 'bank', 'cheque']) });
+export const cancelRunSchema = z.object({ reason: trimmed(200) });

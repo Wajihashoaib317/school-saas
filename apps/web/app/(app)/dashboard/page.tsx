@@ -1,12 +1,13 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Button, Card, CardHeader, EmptyState, PageHeader, PageLoader, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
 import { fmtRs, periodLabel } from '@/lib/money';
 import { useCan, useMe } from '@/lib/hooks';
+import { RUN_LABEL } from '@/lib/payroll';
 
 export default function DashboardPage() {
   const { data: me } = useMe();
@@ -68,7 +69,22 @@ export default function DashboardPage() {
         </div>
       )}
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatCard label="Payroll" value="Available after the Payroll module" muted />
+        {data.payroll ? (
+          <StatCard
+            label={`Payroll · ${periodLabel(data.payroll.period)}`}
+            value={data.payroll.current ? fmtRs(data.payroll.current.net) : 'Not prepared'}
+            icon={<CreditCard className="h-4 w-4" />}
+            hint={
+              <>
+                {data.payroll.current ? RUN_LABEL[data.payroll.current.status] : `${data.payroll.activeStaff} staff`}
+                {data.payroll.advancesDue > 0 && ` · Advances due ${fmtRs(data.payroll.advancesDue)}`}
+                {' · '}<Link href={data.payroll.current ? `/payroll/${data.payroll.current.id}` : '/payroll'} className="text-brand hover:underline">Open payroll</Link>
+              </>
+            }
+          />
+        ) : (
+          <StatCard label="Staff" value={data.staffActive} hint="Active user accounts" />
+        )}
         <StatCard label="Attendance" value="Available after the Attendance module" muted />
       </div>
 

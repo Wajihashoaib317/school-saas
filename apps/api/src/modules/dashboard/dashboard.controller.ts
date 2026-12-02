@@ -2,10 +2,11 @@ import { Controller, Get } from '@nestjs/common';
 import { Auth, Perm, SchoolAuth, can } from '../../common/auth';
 import { DbService } from '../../db/db.service';
 import { FeesService } from '../fees/fees.service';
+import { PayrollService } from '../staff/payroll.service';
 
 @Controller('dashboard')
 export class DashboardController {
-  constructor(private db: DbService, private fees: FeesService) {}
+  constructor(private db: DbService, private fees: FeesService, private payroll: PayrollService) {}
 
   @Get()
   @Perm('dashboard.read')
@@ -57,16 +58,25 @@ export class DashboardController {
       if (plan?.status === 'trial') alerts.push({ level: 'info', message: `Trial ends on ${plan.periodEnd}.` });
       const fees = can(auth, 'fees.read') ? await this.fees.dashboard(tx) : null;
       if (fees && fees.overdueStudents > 0) alerts.unshift({ level: 'warning', message: `${fees.overdueStudents} student(s) have overdue fees.` });
+      let payroll = null;
+      if (can(auth, 'payroll.prepare') || can(auth, 'payroll.approve')) {
+        const m = await tx.one(`SELECT to_char(now() AT TIME ZONE (SELECT timezone FROM schools WHERE id = app_current_school()), 'YYYY-MM') AS p`);
+        payroll = await this.payroll.dashboard(tx, m!.p);
+        if (payroll.current?.status === 'draft' && can(auth, 'payroll.approve')) {
+          alerts.push({ level: 'info', message: `Payroll for ${m!.p} is waiting for approval.` });
+        }
+      }
       return {
         students: showStudents ? counts : null,
         fees,
+        payroll,
         byClass: showStudents ? byClass : [],
         staffActive: staff!.active,
         plan,
         recentAdmissions: recent,
         alerts,
         // Modules not built yet are reported as such; the dashboard never shows invented numbers.
-        modules: { fees: true, payroll: false, attendance: false },
+        modules: { fees: true, payroll: true, attendance: false },
       };
     });
   }

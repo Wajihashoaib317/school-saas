@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "build": "pnpm -r --filter ./packages/* build && pnpm -r --filter ./apps/* build",
+    "build": "pnpm --filter @school/shared build && pnpm --filter @school/api build && pnpm --filter @school/web build",
     "db:migrate": "pnpm --filter @school/api db:migrate",
     "dev:api": "pnpm --filter @school/api dev",
     "dev:web": "pnpm --filter @school/web dev",

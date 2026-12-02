@@ -4,6 +4,7 @@ import {
   Banknote,
   CalendarRange,
   ChevronDown,
+  Briefcase,
   CreditCard,
   GraduationCap,
   LayoutDashboard,
@@ -48,7 +49,13 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/fees/invoices', label: 'Vouchers', icon: <ReceiptText className="h-4 w-4" />, perms: ['fees.read'] },
       { href: '/fees/payments', label: 'Payments', icon: <Banknote className="h-4 w-4" />, perms: ['fees.read', 'payments.collect'] },
       { href: '/fees/setup', label: 'Fee setup', icon: <SlidersHorizontal className="h-4 w-4" />, perms: ['fees.manage', 'fees.read'] },
-      { href: '#', label: 'Payroll', icon: <CreditCard className="h-4 w-4" />, soon: true },
+    ],
+  },
+  {
+    group: 'Staff',
+    items: [
+      { href: '/staff', label: 'All staff', icon: <Briefcase className="h-4 w-4" />, perms: ['staff.read', 'staff.manage', 'payroll.prepare', 'payroll.approve'] },
+      { href: '/payroll', label: 'Payroll', icon: <CreditCard className="h-4 w-4" />, perms: ['payroll.prepare', 'payroll.approve'] },
     ],
   },
   {

@@ -24,6 +24,11 @@ export const PERMISSIONS = {
   'fees.generate': 'Generate monthly fee vouchers, apply late fees, void vouchers',
   'payments.collect': 'Collect fee payments and print receipts',
   'payments.reverse': 'Reverse (cancel) a posted payment',
+  // Staff & payroll
+  'staff.read': 'View staff profiles (without salary)',
+  'staff.manage': 'Add and edit staff, salaries, allowances and advances',
+  'payroll.prepare': 'Prepare monthly payroll and view salaries',
+  'payroll.approve': 'Approve payroll and mark it paid',
   // Dashboard & audit
   'dashboard.read': 'View the school dashboard',
   'audit.read': 'View audit logs',
@@ -50,6 +55,8 @@ export const SYSTEM_ROLES: Record<string, { name: string; permissions: Permissio
       'fees.concession',
       'fees.generate',
       'payments.collect',
+      'staff.read',
+      'payroll.prepare',
     ],
   },
   student_manager: {
