@@ -210,7 +210,7 @@ export class AuthService {
       await this.mailer.send({
         to: sent.user.email,
         subject: `Reset your ${school.name} password`,
-        text: `Hello ${sent.user.name},\n\nUse this link within 30 minutes to set a new password:\n${config.WEB_ORIGIN}/reset-password?token=${encodeURIComponent(sent.token)}\n\nIf you did not ask for this, ignore this email.`,
+        text: `Hello ${sent.user.name},\n\nUse this link within 30 minutes to set a new password:\n${config.WEB_ORIGIN.split(",")[0].trim()}/reset-password?token=${encodeURIComponent(sent.token)}\n\nIf you did not ask for this, ignore this email.`,
       });
     }
   }
