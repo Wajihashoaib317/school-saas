@@ -483,7 +483,12 @@ export class FeesService {
   }
 
   async getInvoice(auth: SchoolAuth, id: string) {
-    return this.db.tenant(auth.schoolId, async (tx) => {
+    return this.db.tenant(auth.schoolId, (tx) => this.invoiceData(tx, id));
+  }
+
+  /** Voucher data inside an open tenant transaction (staff and parent portal). */
+  async invoiceData(tx: Tx, id: string) {
+    {
       const inv = await tx.one(
         `SELECT i.id, i.invoice_no AS "invoiceNo", i.kind, i.period, to_char(i.issue_date,'YYYY-MM-DD') AS "issueDate",
                 to_char(i.due_date,'YYYY-MM-DD') AS "dueDate", i.gross, i.concession, i.late_fee AS "lateFee", i.total, i.paid,
@@ -510,7 +515,7 @@ export class FeesService {
            AND (kind = 'opening' OR period < $3)`,
         [inv.studentId, id, inv.period],
       );
-      const school = await tx.one('SELECT name, address, phone FROM schools WHERE id = $1', [auth.schoolId]);
+      const school = await tx.one('SELECT name, address, phone FROM schools WHERE id = app_current_school()');
       const settings = await getSettings(tx);
       return {
         ...inv, gross: n(inv.gross), concession: n(inv.concession), lateFee: n(inv.lateFee), total: n(inv.total), paid: n(inv.paid), balance: n(inv.balance),
@@ -520,7 +525,7 @@ export class FeesService {
         school,
         settings,
       };
-    });
+    }
   }
 
   /** Full voucher data for bulk printing (one month, optionally one class). */
@@ -629,7 +634,7 @@ export class FeesService {
       `SELECT COALESCE(sum(total - paid), 0) AS v FROM invoices WHERE student_id = $1 AND status IN ('unpaid','partial')`,
       [p.studentId],
     );
-    const school = await tx.one('SELECT name, address, phone FROM schools WHERE id = $1', [auth.schoolId]);
+    const school = await tx.one('SELECT name, address, phone FROM schools WHERE id = app_current_school()');
     const settings = await getSettings(tx);
     return {
       ...p,

@@ -31,6 +31,8 @@ import { ExamsController } from './modules/exams/exams.controller';
 import { ExamsService } from './modules/exams/exams.service';
 import { FinanceController } from './modules/finance/finance.controller';
 import { FinanceService } from './modules/finance/finance.service';
+import { PortalAdminController, PortalController } from './modules/portal/portal.controller';
+import { PortalService } from './modules/portal/portal.service';
 import { HealthController } from './modules/health.controller';
 
 @Global()
@@ -53,6 +55,8 @@ import { HealthController } from './modules/health.controller';
     AttendanceController,
     ExamsController,
     FinanceController,
+    PortalAdminController,
+    PortalController,
   ],
   providers: [
     DbService,
@@ -70,6 +74,7 @@ import { HealthController } from './modules/health.controller';
     AttendanceService,
     ExamsService,
     FinanceService,
+    PortalService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },

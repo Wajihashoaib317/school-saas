@@ -12,9 +12,9 @@ export class ApiError extends Error {
   }
 }
 
-type Audience = 'school' | 'platform';
+type Audience = 'school' | 'platform' | 'parent';
 const refreshPath = (a: Audience) => (a === 'platform' ? '/api/v1/platform/auth/refresh' : '/api/v1/auth/refresh');
-const loginPage = (a: Audience) => (a === 'platform' ? '/platform/login' : '/login');
+const loginPage = (a: Audience) => (a === 'platform' ? '/platform/login' : a === 'parent' ? '/parent/login' : '/login');
 
 let refreshing: Promise<boolean> | null = null;
 async function tryRefresh(a: Audience) {
@@ -33,7 +33,7 @@ export async function apiFetch<T = any>(
   path: string,
   opts: { method?: string; body?: unknown; form?: FormData; audience?: Audience; noRedirect?: boolean } = {},
 ): Promise<T> {
-  const audience = opts.audience ?? (path.startsWith('/platform') ? 'platform' : 'school');
+  const audience = opts.audience ?? (path.startsWith('/platform') ? 'platform' : path.startsWith('/parent') ? 'parent' : 'school');
   const doFetch = () =>
     fetch(`/api/v1${path}`, {
       method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'),
@@ -46,14 +46,14 @@ export async function apiFetch<T = any>(
     });
 
   let res = await doFetch();
-  if (res.status === 401 && !path.includes('/auth/')) {
+  if (res.status === 401 && audience !== 'parent' && !path.includes('/auth/')) {
     if (await tryRefresh(audience)) res = await doFetch();
   }
   if (res.status === 204) return undefined as T;
   const isJson = (res.headers.get('content-type') ?? '').includes('json');
   const data = isJson ? await res.json() : await res.text();
   if (!res.ok) {
-    if (res.status === 401 && !opts.noRedirect && typeof window !== 'undefined' && !path.includes('/auth/login')) {
+    if (res.status === 401 && !opts.noRedirect && typeof window !== 'undefined' && !path.includes('/auth/login') && !path.includes('/auth/setup')) {
       window.location.href = `${loginPage(audience)}?next=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiError(res.status, data?.title ?? 'Error', data?.detail, data?.errors ?? [], data);

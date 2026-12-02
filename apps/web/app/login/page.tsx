@@ -75,7 +75,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <AuthShell title="Sign in to your school" subtitle="Use the school code, email and password your administrator gave you.">
+    <AuthShell title="Sign in to your school" subtitle="Use the school code, email and password your administrator gave you." footer={<p className="text-center text-sm text-fg-muted">Parent? <Link href="/parent/login" className="font-medium text-brand hover:underline">Open the parent portal</Link></p>}>
       <Suspense>
         <LoginForm />
       </Suspense>

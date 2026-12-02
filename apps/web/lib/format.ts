@@ -77,4 +77,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'expense.create': 'Expense added',
   'expense.void': 'Expense cancelled',
   'expense.category': 'Expense category added',
+  'portal.invite': 'Parent portal code sent',
+  'portal.disable': 'Parent portal access turned off',
+  'portal.activated': 'Parent opened the portal',
 };

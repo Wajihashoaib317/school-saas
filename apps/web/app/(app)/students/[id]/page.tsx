@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Star,
   Trash2,
+  Smartphone,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -33,6 +34,8 @@ import {
   TransferDialog,
 } from '@/components/student-dialogs';
 import { Avatar, Badge, Button, Card, CardHeader, DL, EmptyState, PageLoader, Table, Tabs, Td, Th, cn } from '@/components/ui';
+import { useCan } from '@/lib/hooks';
+import { PortalAccessDialog } from '@/components/portal-access';
 import { StudentResults } from '@/components/student-results';
 import { StudentAttendanceTab } from '@/components/student-attendance';
 import { StudentFeesTab } from '@/components/student-fees';
@@ -70,6 +73,8 @@ export default function StudentProfilePage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('overview');
   const [dialog, setDialog] = useState<null | 'edit' | 'status' | 'transfer' | 'guardian' | 'document' | 'note'>(null);
+  const [portalFor, setPortalFor] = useState<any>(null);
+  const canPortal = useCan()('portal.manage');
   const [editGuardian, setEditGuardian] = useState<any>(null);
   const [photoVersion, setPhotoVersion] = useState(0);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -333,6 +338,11 @@ export default function StudentProfilePage() {
                       <div className="col-span-2"><dt className="text-xs text-fg-muted">Address</dt><dd>{g.address ?? '—'}</dd></div>
                     </dl>
                     {g.childrenCount > 1 && <p className="mt-2 text-xs text-fg-muted">Guardian of {g.childrenCount} students at this school</p>}
+                    {canPortal && (
+                      <div className="mt-3 border-t pt-3">
+                        <Button size="sm" variant="secondary" onClick={() => setPortalFor(g)} aria-label={`Parent portal for ${g.name}`}><Smartphone className="h-3.5 w-3.5" /> Parent app access</Button>
+                      </div>
+                    )}
                     {access.canEdit && (
                       <div className="mt-3 flex gap-2 border-t pt-3">
                         <Button size="sm" variant="ghost" onClick={() => { setEditGuardian(g); setDialog('guardian'); }}><Pencil className="h-3.5 w-3.5" /> Edit</Button>
@@ -472,6 +482,7 @@ export default function StudentProfilePage() {
       {dialog === 'guardian' && <GuardianDialog open onClose={() => setDialog(null)} studentId={id} guardian={editGuardian} />}
       {dialog === 'document' && <DocumentDialog open onClose={() => setDialog(null)} studentId={id} />}
       {dialog === 'note' && <NoteDialog open onClose={() => setDialog(null)} studentId={id} />}
+      {portalFor && <PortalAccessDialog guardian={portalFor} onClose={() => setPortalFor(null)} />}
     </>
   );
 }

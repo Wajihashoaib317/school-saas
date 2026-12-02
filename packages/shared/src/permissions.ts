@@ -30,6 +30,8 @@ export const PERMISSIONS = {
   'payroll.prepare': 'Prepare monthly payroll and view salaries',
   'payroll.approve': 'Approve payroll and mark it paid',
   // Dashboard & audit
+  // Parent portal
+  'portal.manage': 'Give parents access to the parent portal',
   // Expenses & reports
   'expenses.read': 'View school expenses',
   'expenses.manage': 'Record and void school expenses',
@@ -84,6 +86,7 @@ export const SYSTEM_ROLES: Record<string, { name: string; permissions: Permissio
       'students.status',
       'students.promote',
       'dashboard.read',
+      'portal.manage',
       'attendance.mark',
       'attendance.read',
       'exams.read',

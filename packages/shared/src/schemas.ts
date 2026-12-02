@@ -445,3 +445,18 @@ export const voidExpenseSchema = z.object({ reason: trimmed(300) });
 export const dateRangeSchema = z
   .object({ from: isoDate, to: isoDate })
   .refine((v) => v.to >= v.from, { message: 'End date must be after start date', path: ['to'] });
+
+// ---------- Parent portal ----------
+const pkPhone = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s-]/g, '').replace(/^\+?92/, '0'))
+  .pipe(z.string().regex(/^03\d{9}$/, 'Enter the mobile number like 03001234567'));
+export const parentLoginSchema = z.object({ school: z.string().trim().toLowerCase().min(2).max(60), phone: pkPhone, password: z.string().min(1).max(200) });
+export const parentSetupSchema = z.object({
+  school: z.string().trim().toLowerCase().min(2).max(60),
+  phone: pkPhone,
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{8}$/, 'Enter the 8-letter code from the school'),
+  password: passwordSchema,
+});
+export const normalisePkPhone = (v: string) => v.replace(/[\s-]/g, '').replace(/^\+?92/, '0');

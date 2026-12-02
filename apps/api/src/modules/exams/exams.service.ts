@@ -417,29 +417,38 @@ export class ExamsService {
 
   async reportCard(auth: SchoolAuth, examId: string, studentId: string) {
     return this.db.tenant(auth.schoolId, async (tx) => {
-      const e = await tx.one(`SELECT academic_year_id, to_char(start_date,'YYYY-MM-DD') AS s, to_char(end_date,'YYYY-MM-DD') AS en FROM exams WHERE id = $1`, [examId]);
+      const e = await tx.one(`SELECT academic_year_id FROM exams WHERE id = $1`, [examId]);
       if (!e) throw notFound('Exam not found');
       const sectionId = await this.studentSection(tx, studentId, e.academic_year_id);
       if (!sectionId) throw notFound('Student was not enrolled in this exam year');
       await this.assertSection(tx, auth, sectionId);
-      const data = await this.computeSection(tx, examId, sectionId);
-      const st = data.students.find((s) => s.id === studentId);
-      if (!st) throw notFound('Student not found');
-      const info = await tx.one(
-        `SELECT s.admission_no AS "admissionNo", to_char(s.date_of_birth,'YYYY-MM-DD') AS "dateOfBirth", s.photo_key IS NOT NULL AS "hasPhoto",
-                (SELECT gg.name FROM student_guardians sg JOIN guardians gg ON gg.id = sg.guardian_id WHERE sg.student_id = s.id ORDER BY sg.is_primary DESC LIMIT 1) AS "guardianName"
-         FROM students s WHERE s.id = $1`,
-        [studentId],
-      );
-      const school = await tx.one(`SELECT name, address, phone FROM schools WHERE id = app_current_school()`);
-      const year = await tx.one(`SELECT name FROM academic_years WHERE id = $1`, [e.academic_year_id]);
-      const att = await this.attendance.studentSummary(tx, studentId);
-      return {
-        school, yearName: year?.name, exam: data.exam, section: data.section, subjects: data.subjects, bands: data.bands, maxTotal: data.maxTotal,
-        student: { ...st, ...info }, classSize: data.summary.students, classAverage: data.summary.average,
-        attendance: { percent: att.percent, present: att.present + att.late, total: att.total },
-      };
+      return this.buildReportCard(tx, examId, studentId);
     });
+  }
+
+  /** Report card data. Callers check access first (staff permissions, or a parent's own published results). */
+  async buildReportCard(tx: Tx, examId: string, studentId: string) {
+    const e = await tx.one(`SELECT academic_year_id FROM exams WHERE id = $1`, [examId]);
+    if (!e) throw notFound('Exam not found');
+    const sectionId = await this.studentSection(tx, studentId, e.academic_year_id);
+    if (!sectionId) throw notFound('Student was not enrolled in this exam year');
+    const data = await this.computeSection(tx, examId, sectionId);
+    const st = data.students.find((s) => s.id === studentId);
+    if (!st) throw notFound('Student not found');
+    const info = await tx.one(
+      `SELECT s.admission_no AS "admissionNo", to_char(s.date_of_birth,'YYYY-MM-DD') AS "dateOfBirth", s.photo_key IS NOT NULL AS "hasPhoto",
+              (SELECT gg.name FROM student_guardians sg JOIN guardians gg ON gg.id = sg.guardian_id WHERE sg.student_id = s.id ORDER BY sg.is_primary DESC LIMIT 1) AS "guardianName"
+       FROM students s WHERE s.id = $1`,
+      [studentId],
+    );
+    const school = await tx.one(`SELECT name, address, phone FROM schools WHERE id = app_current_school()`);
+    const year = await tx.one(`SELECT name FROM academic_years WHERE id = $1`, [e.academic_year_id]);
+    const att = await this.attendance.studentSummary(tx, studentId);
+    return {
+      school, yearName: year?.name, exam: data.exam, section: data.section, subjects: data.subjects, bands: data.bands, maxTotal: data.maxTotal,
+      student: { ...st, ...info }, classSize: data.summary.students, classAverage: data.summary.average,
+      attendance: { percent: att.percent, present: att.present + att.late, total: att.total },
+    };
   }
 
   /** Results of one student across exams (newest first). Unpublished exams are shown only to staff who can see results. */
