@@ -267,7 +267,7 @@ export class AuthService {
         encryptField(`${auth.schoolId}:mfa`, secret),
       ]),
     );
-    return { secret, otpauthUrl: authenticator.keyuri(auth.email, 'School SaaS', secret) };
+    return { secret, otpauthUrl: authenticator.keyuri(auth.email, 'Takhti', secret) };
   }
 
   async enableMfa(auth: SchoolAuth, code: unknown) {

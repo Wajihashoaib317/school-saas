@@ -3,8 +3,8 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: { default: 'School SaaS', template: '%s · School SaaS' },
-  description: 'School management and finance platform',
+  title: { default: 'Takhti — Smart School Management', template: '%s · Takhti' },
+  description: 'Takhti: school management, student 360° profiles, fees and payroll for Pakistani schools.',
 };
 
 // Applies the saved theme before paint to avoid a flash.

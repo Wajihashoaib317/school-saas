@@ -1,4 +1,4 @@
-# School SaaS — Multi-school management platform
+# Takhti — Smart School Management (takhti.online)
 
 A multi-tenant school management SaaS. Each school's data is isolated at the database level with PostgreSQL Row-Level Security.
 

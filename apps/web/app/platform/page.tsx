@@ -1,7 +1,8 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, GraduationCap, LogOut, Plus } from 'lucide-react';
+import { Building2, LogOut, Plus } from 'lucide-react';
+import { TakhtiLogo } from '@/components/logo';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -106,7 +107,7 @@ export default function PlatformPage() {
   return (
     <div className="min-h-screen">
       <header className="flex h-16 items-center justify-between border-b bg-surface px-6">
-        <div className="flex items-center gap-2 font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-brand-fg"><GraduationCap className="h-4 w-4" /></span> Platform console</div>
+        <div className="flex items-center gap-3"><TakhtiLogo className="text-brand" /><span className="text-sm text-fg-muted">Platform console</span></div>
         <div className="flex items-center gap-3 text-sm"><span className="text-fg-muted">{me.data.email}</span><Button variant="ghost" size="sm" onClick={logout}><LogOut className="h-4 w-4" /> Sign out</Button></div>
       </header>
       <main className="mx-auto max-w-7xl px-6 py-8">
