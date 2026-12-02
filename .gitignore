@@ -10,3 +10,4 @@ e2e/node_modules
 .devcontainer/super-admin.txt
 .devcontainer/logs
 .pnpm-store
+deploy/.install.conf

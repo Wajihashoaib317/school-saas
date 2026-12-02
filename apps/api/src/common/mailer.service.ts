@@ -14,7 +14,10 @@ export class MailerService {
 
   async send(mail: Mail) {
     if (config.NODE_ENV === 'production') {
-      throw new Error('No email provider configured. Configure MailerService before production use.');
+      // No provider wired yet: never crash the request, but make the gap visible in the logs.
+      // Until a provider is configured, an owner can set a user's password from Users & roles.
+      this.logger.warn(`Email NOT sent (no email provider configured): to=${mail.to} subject="${mail.subject}"`);
+      return;
     }
     this.sent.push(mail);
     if (config.NODE_ENV !== 'test') this.logger.log(`[DEV EMAIL] to=${mail.to} subject="${mail.subject}"\n${mail.text}`);
