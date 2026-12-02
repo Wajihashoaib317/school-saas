@@ -5,6 +5,8 @@ import {
   CalendarRange,
   ChevronDown,
   Briefcase,
+  CalendarCheck,
+  ClipboardCheck,
   Landmark,
   CreditCard,
   GraduationCap,
@@ -41,6 +43,13 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/students', label: 'All students', icon: <GraduationCap className="h-4 w-4" />, perms: ['students.read', 'students.read_assigned'] },
       { href: '/students/new', label: 'New admission', icon: <UserPlus className="h-4 w-4" />, perms: ['students.write'] },
       { href: '/students/promote', label: 'Promotion', icon: <CalendarRange className="h-4 w-4" />, perms: ['students.promote'] },
+    ],
+  },
+  {
+    group: 'Attendance',
+    items: [
+      { href: '/attendance', label: 'Mark attendance', icon: <CalendarCheck className="h-4 w-4" />, perms: ['attendance.mark', 'attendance.read', 'attendance.manage'] },
+      { href: '/attendance/staff', label: 'Staff attendance', icon: <ClipboardCheck className="h-4 w-4" />, perms: ['attendance.manage', 'attendance.read'] },
     ],
   },
   {

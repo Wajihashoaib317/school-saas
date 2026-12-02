@@ -379,3 +379,23 @@ export const bankImportMappingSchema = z
   .refine((m) => m.credit || m.amount, { message: 'Choose the credit (deposit) or amount column', path: ['credit'] });
 
 export const bankRowAssignSchema = z.object({ studentId: z.string().uuid().nullable() });
+
+// ---------- Attendance ----------
+export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'leave'] as const;
+export const STAFF_ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'leave', 'half_day'] as const;
+
+export const markAttendanceSchema = z.object({
+  date: isoDate,
+  entries: z
+    .array(z.object({ studentId: z.string().uuid(), status: z.enum(ATTENDANCE_STATUSES), note: optionalText(200) }))
+    .min(1)
+    .max(300),
+});
+export const markStaffAttendanceSchema = z.object({
+  date: isoDate,
+  entries: z
+    .array(z.object({ staffId: z.string().uuid(), status: z.enum(STAFF_ATTENDANCE_STATUSES), note: optionalText(200) }))
+    .min(1)
+    .max(1000),
+});
+export const holidaySchema = z.object({ date: isoDate, name: trimmed(80) });

@@ -21,6 +21,7 @@ import { SchoolAuth, can } from '../../common/auth';
 import { decryptField, encryptField } from '../../common/crypto';
 import { AppError, badRequest, conflict, forbidden, notFound, parse } from '../../common/errors';
 import { StorageService } from '../../common/storage.service';
+import { AttendanceService } from '../attendance/attendance.service';
 import { FeesService } from '../fees/fees.service';
 
 export type UploadedFile = { buffer: Buffer; mimetype: string; originalname: string; size: number };
@@ -40,7 +41,7 @@ const SORTS: Record<string, string> = {
 
 @Injectable()
 export class StudentsService {
-  constructor(private db: DbService, private storage: StorageService, private fees: FeesService) {}
+  constructor(private db: DbService, private storage: StorageService, private fees: FeesService, private attendance: AttendanceService) {}
 
   /** Teachers (students.read_assigned) only see students actively enrolled in their sections. */
   private scope(auth: SchoolAuth, params: unknown[], alias = 's') {
@@ -323,6 +324,7 @@ export class StudentsService {
       const current = enrollments.find((e) => e.status === 'active') ?? null;
       const canSeeFees = can(auth, 'students.read_fees') || can(auth, 'fees.read');
       const feeSummary = canSeeFees ? await this.fees.studentSummary(tx, id) : null;
+      const att = await this.attendance.studentSummary(tx, id);
       return {
         student: { ...student, medicalNotes: decryptField(medKey(auth.schoolId), medical_notes_enc) },
         currentEnrollment: current,
@@ -339,7 +341,7 @@ export class StudentsService {
         // Modules not built yet report themselves as not enabled; the UI shows that state honestly.
         summary: {
           fees: feeSummary,
-          attendance: { enabled: false, module: 'Attendance' },
+          attendance: { enabled: true, percent: att.percent, present: att.present, absent: att.absent, late: att.late, leave: att.leave, total: att.total },
           academics: { enabled: false, module: 'Exams & results' },
           transport: { enabled: false, module: 'Transport' },
         },

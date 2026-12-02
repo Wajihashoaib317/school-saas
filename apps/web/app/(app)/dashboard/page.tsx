@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CreditCard, GraduationCap, Info, UserPlus, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Button, Card, CardHeader, EmptyState, PageHeader, PageLoader, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -85,7 +85,21 @@ export default function DashboardPage() {
         ) : (
           <StatCard label="Staff" value={data.staffActive} hint="Active user accounts" />
         )}
-        <StatCard label="Attendance" value="Available after the Attendance module" muted />
+        {data.attendance ? (
+          <StatCard
+            label="Attendance today"
+            value={data.attendance.holiday ? `Holiday` : data.attendance.percent != null ? `${data.attendance.percent}%` : 'Not marked'}
+            icon={<CalendarCheck className="h-4 w-4" />}
+            hint={
+              <>
+                {data.attendance.holiday ?? `${data.attendance.markedSections}/${data.attendance.totalSections} classes marked · ${data.attendance.absent} absent`}
+                {' · '}<Link href="/attendance" className="text-brand hover:underline">Open</Link>
+              </>
+            }
+          />
+        ) : (
+          <StatCard label="Attendance" value={<Link href="/attendance" className="text-brand hover:underline">Mark attendance</Link>} />
+        )}
       </div>
 
       {data.fees && (

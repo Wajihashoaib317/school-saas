@@ -33,6 +33,7 @@ import {
   TransferDialog,
 } from '@/components/student-dialogs';
 import { Avatar, Badge, Button, Card, CardHeader, DL, EmptyState, PageLoader, Table, Tabs, Td, Th, cn } from '@/components/ui';
+import { StudentAttendanceTab } from '@/components/student-attendance';
 import { StudentFeesTab } from '@/components/student-fees';
 import { FEE_STATUS_TONE, fmtRs } from '@/lib/money';
 import { ApiError, api, errorMessage } from '@/lib/api';
@@ -226,7 +227,12 @@ export default function StudentProfilePage() {
               sub={data.summary.fees.status === 'none' ? undefined : <Badge tone={FEE_STATUS_TONE[data.summary.fees.status]}>{data.summary.fees.outstanding ? `${data.summary.fees.status} · outstanding` : 'all paid'}</Badge>} pending={data.summary.fees.status === 'none'} />
           </button>
         )}
-        <SummaryCard icon={<CalendarCheck className="h-3.5 w-3.5" />} label="Attendance" value="Attendance module not active" pending />
+        <button className="text-left" onClick={() => setTab('attendance')}>
+          <SummaryCard icon={<CalendarCheck className="h-3.5 w-3.5" />} label="Attendance"
+            value={data.summary.attendance?.total ? `${data.summary.attendance.percent}%` : 'Not marked yet'}
+            sub={data.summary.attendance?.total ? `${data.summary.attendance.absent} absent · ${data.summary.attendance.late} late` : undefined}
+            pending={!data.summary.attendance?.total} />
+        </button>
         <SummaryCard icon={<Star className="h-3.5 w-3.5" />} label="Academic grade" value="Results module not active" pending />
         <SummaryCard icon={<Bus className="h-3.5 w-3.5" />} label="Transport" value="Not assigned" pending />
         <SummaryCard icon={<Users className="h-3.5 w-3.5" />} label="Siblings" value={siblings.length} sub={siblings.length ? siblings.map((x: any) => x.fullName.split(' ')[0]).join(', ') : 'None at this school'} />
@@ -376,7 +382,7 @@ export default function StudentProfilePage() {
           )}
 
           {tab === 'fees' && <StudentFeesTab studentId={id} canCollect={!!access.canCollectFee} canConcession={!!access.canConcession} />}
-          {tab === 'attendance' && <ModulePending name="Attendance" icon={<CalendarCheck className="h-5 w-5" />} />}
+          {tab === 'attendance' && <StudentAttendanceTab studentId={id} />}
 
           {tab === 'documents' && (
             <div className="space-y-3">

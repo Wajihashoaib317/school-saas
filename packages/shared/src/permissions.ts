@@ -30,6 +30,10 @@ export const PERMISSIONS = {
   'payroll.prepare': 'Prepare monthly payroll and view salaries',
   'payroll.approve': 'Approve payroll and mark it paid',
   // Dashboard & audit
+  // Attendance
+  'attendance.mark': 'Mark daily attendance for assigned classes',
+  'attendance.read': 'View attendance of all classes and reports',
+  'attendance.manage': 'Mark any class, change past attendance and mark staff attendance',
   'dashboard.read': 'View the school dashboard',
   'audit.read': 'View audit logs',
 } as const;
@@ -57,6 +61,7 @@ export const SYSTEM_ROLES: Record<string, { name: string; permissions: Permissio
       'payments.collect',
       'staff.read',
       'payroll.prepare',
+      'attendance.read',
     ],
   },
   student_manager: {
@@ -68,10 +73,12 @@ export const SYSTEM_ROLES: Record<string, { name: string; permissions: Permissio
       'students.status',
       'students.promote',
       'dashboard.read',
+      'attendance.mark',
+      'attendance.read',
     ],
   },
   teacher: {
     name: 'Teacher',
-    permissions: ['settings.read', 'students.read_assigned', 'dashboard.read'],
+    permissions: ['settings.read', 'students.read_assigned', 'dashboard.read', 'attendance.mark'],
   },
 };

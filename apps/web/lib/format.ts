@@ -59,4 +59,9 @@ export const ACTION_LABELS: Record<string, string> = {
   'bank.import': 'Bank statement uploaded',
   'bank.assign': 'Bank deposit matched by hand',
   'bank.post': 'Bank deposits added as payments',
+  'attendance.mark': 'Attendance marked',
+  'attendance.update': 'Attendance changed',
+  'attendance.staff': 'Staff attendance marked',
+  'holiday.add': 'Holiday added',
+  'holiday.remove': 'Holiday removed',
 };

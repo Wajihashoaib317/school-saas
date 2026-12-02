@@ -3,10 +3,11 @@ import { Auth, Perm, SchoolAuth, can } from '../../common/auth';
 import { DbService } from '../../db/db.service';
 import { FeesService } from '../fees/fees.service';
 import { PayrollService } from '../staff/payroll.service';
+import { AttendanceService } from '../attendance/attendance.service';
 
 @Controller('dashboard')
 export class DashboardController {
-  constructor(private db: DbService, private fees: FeesService, private payroll: PayrollService) {}
+  constructor(private db: DbService, private fees: FeesService, private payroll: PayrollService, private attendance: AttendanceService) {}
 
   @Get()
   @Perm('dashboard.read')
@@ -66,17 +67,22 @@ export class DashboardController {
           alerts.push({ level: 'info', message: `Payroll for ${m!.p} is waiting for approval.` });
         }
       }
+      const attendance = can(auth, 'attendance.read') || can(auth, 'attendance.manage') ? await this.attendance.dashboard(tx) : null;
+      if (attendance && !attendance.holiday && attendance.totalSections > attendance.markedSections) {
+        alerts.push({ level: 'info', message: `Attendance not marked yet for ${attendance.totalSections - attendance.markedSections} class(es) today.` });
+      }
       return {
         students: showStudents ? counts : null,
         fees,
         payroll,
+        attendance,
         byClass: showStudents ? byClass : [],
         staffActive: staff!.active,
         plan,
         recentAdmissions: recent,
         alerts,
         // Modules not built yet are reported as such; the dashboard never shows invented numbers.
-        modules: { fees: true, payroll: true, attendance: false },
+        modules: { fees: true, payroll: true, attendance: true },
       };
     });
   }
