@@ -5,12 +5,19 @@ import { Auth, ClientMeta, PlatformAuth, PlatformOnly, Public, assertCsrfHeader 
 import { clearPlatformCookies, setPlatformCookies, wantsTokenBody } from '../auth/cookies';
 import { PlatformService } from './platform.service';
 import { MailerService } from '../../common/mailer.service';
+import { AiService } from '../ai/ai.service';
 import { badRequest } from '../../common/errors';
 
 @Controller('platform')
 @PlatformOnly()
 export class PlatformController {
-  constructor(private platform: PlatformService, private mailer: MailerService) {}
+  constructor(private platform: PlatformService, private mailer: MailerService, private ai: AiService) {}
+
+  @Post('ai/test')
+  @HttpCode(200)
+  aiTest() {
+    return this.ai.selfTest();
+  }
 
   @Get('email')
   emailStatus() {

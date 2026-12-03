@@ -226,6 +226,23 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+function AiCard() {
+  const [result, setResult] = useState<any>(null);
+  const test = useMutation({ mutationFn: () => api.post('/platform/ai/test'), onSuccess: setResult });
+  return (
+    <Card className="mt-6">
+      <CardHeader title="AI assistant" description="Checks the Anthropic key, credit and model with one small request." />
+      <div className="space-y-3 p-5 text-sm">
+        <Button variant="secondary" loading={test.isPending} onClick={() => test.mutate()}>Test AI</Button>
+        <ErrorNote message={test.error ? errorMessage(test.error) : null} />
+        {result && (
+          <p className={result.ok ? 'text-ok' : 'text-danger'} data-testid="ai-test-result">{result.ok ? '✓ ' : '✗ '}{result.message}</p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function EmailCard() {
   const status = useQuery({ queryKey: ['platform-email'], queryFn: () => api.get('/platform/email') });
   const [to, setTo] = useState('');
@@ -324,6 +341,7 @@ export default function PlatformPage() {
           )}
         </Card>
         <EmailCard />
+        <AiCard />
       </main>
       {dialog === 'school' && plans.data && <SchoolDialog plans={plans.data.filter((p: any) => p.isActive)} onClose={() => setDialog(null)} />}
       {dialog === 'plan' && <PlanDialog onClose={() => setDialog(null)} />}

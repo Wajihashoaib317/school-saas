@@ -170,18 +170,57 @@ export class AiService {
     return this.tools.filter((t) => t.perms.some((p) => can(auth, p)));
   }
 
+  /** Turns an Anthropic API error into a message a school admin can act on (never includes the key). */
+  static explain(status: number, body: string) {
+    let type = '';
+    let msg = '';
+    try {
+      const j = JSON.parse(body);
+      type = j?.error?.type ?? '';
+      msg = String(j?.error?.message ?? '');
+    } catch {
+      /* not JSON */
+    }
+    if (status === 401 || type === 'authentication_error') return 'The AI key is wrong. Check ANTHROPIC_API_KEY in the server settings.';
+    if (/credit balance|billing|purchase credits/i.test(msg)) return 'The Anthropic account has no credit. Add credit at console.anthropic.com (Billing).';
+    if (status === 403 || type === 'permission_error') return 'This AI key is not allowed to use the model. Check the key in console.anthropic.com.';
+    if (status === 404 || type === 'not_found_error') return `AI model "${config.AI_MODEL}" was not found. Check AI_MODEL in the server settings.`;
+    if (status === 429 || type === 'rate_limit_error') return 'Too many AI questions right now. Please wait a minute and try again.';
+    if (status === 529 || type === 'overloaded_error' || status >= 500) return 'The AI service is busy. Please try again in a minute.';
+    return `The AI service refused the request${msg ? `: ${msg.slice(0, 200)}` : ''}.`;
+  }
+
   private async callClaude(body: unknown) {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': config.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(60_000),
-    });
+    let r: Response;
+    try {
+      r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': config.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(90_000),
+      });
+    } catch (e: any) {
+      this.logger.error(`Anthropic unreachable: ${e?.message ?? e}`);
+      throw new AppError(502, 'Assistant unavailable', 'Could not reach the AI service. Please try again in a minute.');
+    }
     if (!r.ok) {
-      this.logger.error(`Anthropic ${r.status}: ${(await r.text()).slice(0, 300)}`);
-      throw new AppError(502, 'Assistant unavailable', 'The AI service did not answer. Please try again in a minute.');
+      const text = await r.text();
+      this.logger.error(`Anthropic ${r.status}: ${text.slice(0, 300)}`);
+      throw new AppError(502, 'Assistant unavailable', AiService.explain(r.status, text));
     }
     return r.json() as Promise<{ content: any[]; stop_reason: string }>;
+  }
+
+  /** One small request to check the key, credit and model. Used by the Super Admin console. */
+  async selfTest() {
+    if (!config.ANTHROPIC_API_KEY) return { ok: false, message: 'ANTHROPIC_API_KEY is not set on the server.' };
+    try {
+      const res = await this.callClaude({ model: config.AI_MODEL, max_tokens: 1000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Reply with the single word OK.' }] });
+      const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
+      return { ok: true, model: config.AI_MODEL, message: `AI is working (${config.AI_MODEL}). Reply: ${text.slice(0, 40) || '(empty)'}` };
+    } catch (e: any) {
+      return { ok: false, model: config.AI_MODEL, message: e?.getResponse?.()?.detail ?? 'AI test failed' };
+    }
   }
 
   async chat(auth: SchoolAuth, input: unknown) {
@@ -203,14 +242,22 @@ export class AiService {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const res = await this.callClaude({
         model: config.AI_MODEL,
-        max_tokens: 1200,
+        // Thinking shares this budget, so leave plenty of room for the answer.
+        max_tokens: 8000,
+        output_config: { effort: 'medium' },
         system,
         messages,
         tools: round < MAX_TOOL_ROUNDS ? tools.map(({ name, description, input_schema }) => ({ name, description, input_schema })) : undefined,
       });
       const calls = res.content.filter((b) => b.type === 'tool_use');
+      if (res.stop_reason === 'refusal') {
+        return { reply: 'Sorry, I cannot help with that question. Please ask about fees, attendance, results or accounts.', toolsUsed: used };
+      }
       if (res.stop_reason !== 'tool_use' || !calls.length) {
         const reply = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+        if (!reply && res.stop_reason === 'max_tokens') {
+          return { reply: 'That answer was too long. Please ask a shorter or more specific question.', toolsUsed: used };
+        }
         await this.db.tenant(auth.schoolId, (tx) => audit(tx, auth, { action: 'ai.chat', entity: 'ai', after: { tools: used, questionLength: p.messages[p.messages.length - 1].content.length } }));
         return { reply: reply || 'Sorry, I could not answer that.', toolsUsed: used };
       }

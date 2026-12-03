@@ -10,7 +10,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           <TakhtiLogo size="lg" ink="rgb(var(--brand))" />
           <div className="max-w-md">
             <p className="text-3xl font-semibold leading-tight">Har bachay ki kahani, har rupay ka hisaab.</p>
-            <p className="mt-4 text-brand-fg/80">Admissions, 360° student profiles, fees and payroll for your school — with each school's data kept fully separate.</p>
+            <p className="mt-4 text-brand-fg/80">Admissions, 360° student profiles, fees, attendance, exams, payroll and a parent portal — with each school's data kept fully separate.</p>
           </div>
           <p className="text-sm text-brand-fg/70">Takhti — Smart School Management · takhti.online</p>
         </div>

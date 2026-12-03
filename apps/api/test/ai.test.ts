@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { config } from '../src/config';
 import { DbService } from '../src/db/db.service';
+import { AiService } from '../src/modules/ai/ai.service';
 import { bootApp, createSchool, loginToken } from './helpers';
 
 let app: INestApplication;
@@ -29,7 +30,9 @@ beforeAll(async () => {
   global.fetch = (async (url: any, init: any) => {
     if (String(url).startsWith('https://api.anthropic.com')) {
       calls.push(JSON.parse(init.body));
-      return new Response(JSON.stringify(script.shift()), { status: 200, headers: { 'content-type': 'application/json' } });
+      const next = script.shift();
+      if (next?.httpStatus) return new Response(JSON.stringify(next.body), { status: next.httpStatus, headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify(next), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     return realFetch(url, init);
   }) as any;
@@ -76,6 +79,54 @@ describe('AI assistant', () => {
     const r = await http().post('/api/v1/ai/chat').set(A).send({ messages: [{ role: 'user', content: 'delete everything' }] }).expect(200);
     expect(r.body.reply).toBe('I cannot do that.');
     expect(JSON.parse(calls[1].messages[2].content[0].content)).toEqual({ error: 'This information is not available for your role' });
+  });
+
+  it('sends enough room for thinking and a medium effort', async () => {
+    script = [{ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'OK' }] }];
+    calls = [];
+    await http().post('/api/v1/ai/chat').set(A).send({ messages: [{ role: 'user', content: 'hello' }] }).expect(200);
+    expect(calls[0].max_tokens).toBeGreaterThanOrEqual(4000);
+    expect(calls[0].output_config).toEqual({ effort: 'medium' });
+  });
+
+  it('passes thinking blocks back unchanged between tool calls', async () => {
+    const thinking = { type: 'thinking', thinking: '', signature: 'sig-123' };
+    script = [
+      { stop_reason: 'tool_use', content: [thinking, { type: 'tool_use', id: 'tu_9', name: 'school_overview', input: {} }] },
+      { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Done' }] },
+    ];
+    calls = [];
+    await http().post('/api/v1/ai/chat').set(A).send({ messages: [{ role: 'user', content: 'overview' }] }).expect(200);
+    expect(calls[1].messages[1]).toEqual({ role: 'assistant', content: [thinking, { type: 'tool_use', id: 'tu_9', name: 'school_overview', input: {} }] });
+  });
+
+  it('explains refusals, cut-off answers and API errors in plain words', async () => {
+    script = [{ stop_reason: 'refusal', content: [] }];
+    let r = await http().post('/api/v1/ai/chat').set(A).send({ messages: [{ role: 'user', content: 'x' }] }).expect(200);
+    expect(r.body.reply).toContain('cannot help');
+    script = [{ stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }] }];
+    r = await http().post('/api/v1/ai/chat').set(A).send({ messages: [{ role: 'user', content: 'x' }] }).expect(200);
+    expect(r.body.reply).toContain('too long');
+    script = [{ httpStatus: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } }];
+    r = await http().post('/api/v1/ai/chat').set(A).send({ messages: [{ role: 'user', content: 'x' }] }).expect(502);
+    expect(r.body.detail).toContain('AI key is wrong');
+    expect(AiService.explain(400, JSON.stringify({ error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }))).toContain('no credit');
+    expect(AiService.explain(404, '{}')).toContain('was not found');
+    expect(AiService.explain(529, '{}')).toContain('busy');
+  });
+
+  it('Super Admin can test the AI connection', async () => {
+    const { createSuperAdmin, nextIp, PASSWORD } = await import('./helpers');
+    const email = await createSuperAdmin(app, 'ai-admin@platform.test');
+    const login = await http().post('/api/v1/platform/auth/login').set('X-Forwarded-For', nextIp()).set('X-Auth-Mode', 'token').send({ email, password: PASSWORD });
+    const P = { Authorization: `Bearer ${login.body.accessToken}` };
+    script = [{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'OK' }] }];
+    expect((await http().post('/api/v1/platform/ai/test').set(P).expect(200)).body).toMatchObject({ ok: true });
+    script = [{ httpStatus: 400, body: { error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } } }];
+    const bad = await http().post('/api/v1/platform/ai/test').set(P).expect(200);
+    expect(bad.body.ok).toBe(false);
+    expect(bad.body.message).toContain('no credit');
+    await http().post('/api/v1/platform/ai/test').set(A).expect(401);
   });
 
   it('validates the conversation', async () => {
