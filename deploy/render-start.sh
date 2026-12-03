@@ -51,7 +51,10 @@ echo "==> Migrating"
 
 if [ -n "${SUPER_ADMIN_EMAIL:-}" ] && [ -n "${SUPER_ADMIN_PASSWORD:-}" ]; then
   echo "==> Super Admin"
-  (cd apps/api && node dist/scripts/create-super-admin.js --email "$SUPER_ADMIN_EMAIL" --name "Platform Admin" --password "$SUPER_ADMIN_PASSWORD") \
+  # Keeps a password changed in the console. Set SUPER_ADMIN_RESET_PASSWORD=true once to force SUPER_ADMIN_PASSWORD back.
+  KEEP="--keep-password"
+  [ "${SUPER_ADMIN_RESET_PASSWORD:-}" = "true" ] && KEEP=""
+  (cd apps/api && node dist/scripts/create-super-admin.js --email "$SUPER_ADMIN_EMAIL" --name "Platform Admin" --password "$SUPER_ADMIN_PASSWORD" $KEEP) \
     || echo "WARNING: Super Admin not created (password must be 10+ characters with letters and numbers)"
 fi
 

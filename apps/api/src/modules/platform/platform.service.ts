@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import {
   SYSTEM_ROLES,
+  changeOwnPasswordSchema,
   createPlanSchema,
+  resetOwnerPasswordSchema,
+  updatePlanSchema,
+  updateSchoolSchema,
+  updateSubscriptionSchema,
   createSchoolSchema,
   platformLoginSchema,
   updateSchoolStatusSchema,
@@ -12,7 +17,7 @@ import { DbService } from '../../db/db.service';
 import { audit, platformAudit } from '../../common/audit';
 import { PlatformAuth, signAccessToken } from '../../common/auth';
 import { getDummyHash, hashPassword, randomToken, sha256, verifyPassword } from '../../common/crypto';
-import { AppError, notFound, parse } from '../../common/errors';
+import { AppError, badRequest, notFound, parse } from '../../common/errors';
 
 type Meta = { ip: string | null; userAgent: string; requestId: string };
 
@@ -128,7 +133,107 @@ export class PlatformService {
     });
   }
 
+  async updatePlan(auth: PlatformAuth, id: string, input: unknown) {
+    const p = parse(updatePlanSchema, input);
+    return this.db.platform(async (tx) => {
+      const before = await tx.one(`SELECT name, price_monthly, price_yearly, max_students, is_active FROM plans WHERE id = $1 FOR UPDATE`, [id]);
+      if (!before) throw notFound('Plan');
+      await tx.query(`UPDATE plans SET name = $2, price_monthly = $3, price_yearly = $4, max_students = $5, is_active = $6 WHERE id = $1`, [
+        id, p.name, p.priceMonthly, p.priceYearly, p.maxStudents, p.isActive,
+      ]);
+      await platformAudit(tx, auth.platformUserId, auth.ip, { action: 'plan.update', entity: 'plan', entityId: id, details: { before, after: p } });
+      return { ok: true };
+    });
+  }
+
+  // ---------- Super Admin account ----------
+  async changeOwnPassword(auth: PlatformAuth, input: unknown) {
+    const p = parse(changeOwnPasswordSchema, input);
+    return this.db.platform(async (tx) => {
+      const u = await tx.one(`SELECT password_hash FROM platform_users WHERE id = $1 FOR UPDATE`, [auth.platformUserId]);
+      if (!u || !(await verifyPassword(u.password_hash, p.currentPassword))) throw badRequest('Current password is wrong');
+      await tx.query(`UPDATE platform_users SET password_hash = $2 WHERE id = $1`, [auth.platformUserId, await hashPassword(p.newPassword)]);
+      await platformAudit(tx, auth.platformUserId, auth.ip, { action: 'platform.password_change', entity: 'platform_user', entityId: auth.platformUserId });
+      return { ok: true };
+    });
+  }
+
   // ---------- Schools ----------
+  async getSchool(id: string) {
+    const school = await this.db.platform((tx) =>
+      tx.one(
+        `SELECT id, name, slug, status, timezone, phone, email, address, created_at AS "createdAt" FROM schools WHERE id = $1`,
+        [id],
+      ),
+    );
+    if (!school) throw notFound('School');
+    const subscriptions = await this.db.platform((tx) =>
+      tx.query(
+        `SELECT sub.id, sub.plan_id AS "planId", p.name AS "planName", sub.billing_cycle AS "billingCycle", sub.status,
+                to_char(sub.period_start,'YYYY-MM-DD') AS "periodStart", to_char(sub.period_end,'YYYY-MM-DD') AS "periodEnd", sub.created_at AS "createdAt"
+         FROM subscriptions sub JOIN plans p ON p.id = sub.plan_id WHERE sub.school_id = $1 ORDER BY sub.period_end DESC, sub.created_at DESC LIMIT 24`,
+        [id],
+      ),
+    );
+    // Only the owners' names and emails, so the Super Admin can help them sign in. No student data.
+    const owners = await this.db.tenant(id, (tx) =>
+      tx.query(
+        `SELECT u.id, u.name, u.email, u.status, u.last_login_at AS "lastLoginAt" FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'owner' ORDER BY u.created_at`,
+      ),
+    );
+    return { school, subscription: subscriptions[0] ?? null, subscriptions, owners };
+  }
+
+  async updateSchool(auth: PlatformAuth, id: string, input: unknown) {
+    const p = parse(updateSchoolSchema, input);
+    return this.db.platform(async (tx) => {
+      const before = await tx.one(`SELECT name, phone, email, address, timezone FROM schools WHERE id = $1 FOR UPDATE`, [id]);
+      if (!before) throw notFound('School');
+      await tx.query(`UPDATE schools SET name = $2, phone = $3, email = $4, address = $5, timezone = $6 WHERE id = $1`, [id, p.name, p.phone, p.email, p.address, p.timezone]);
+      await platformAudit(tx, auth.platformUserId, auth.ip, { action: 'school.update', entity: 'school', entityId: id, details: { before, after: p } });
+      return { ok: true };
+    });
+  }
+
+  /** Records a new subscription period (history is kept) and keeps the school status in step. */
+  async updateSubscription(auth: PlatformAuth, id: string, input: unknown) {
+    const p = parse(updateSubscriptionSchema, input);
+    return this.db.platform(async (tx) => {
+      const s = await tx.one(`SELECT status FROM schools WHERE id = $1 FOR UPDATE`, [id]);
+      if (!s) throw notFound('School');
+      const plan = await tx.one(`SELECT id FROM plans WHERE id = $1`, [p.planId]);
+      if (!plan) throw notFound('Plan');
+      const r = await tx.one(
+        `INSERT INTO subscriptions (school_id, plan_id, billing_cycle, status, period_start, period_end) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+        [id, p.planId, p.billingCycle, p.status, p.periodStart, p.periodEnd],
+      );
+      // A suspended school stays suspended until the admin activates it.
+      const next = s.status === 'suspended' ? 'suspended' : p.status === 'active' ? 'active' : p.status === 'trial' ? 'trial' : p.status === 'cancelled' ? 'cancelled' : s.status;
+      if (next !== s.status) await tx.query(`UPDATE schools SET status = $2 WHERE id = $1`, [id, next]);
+      await platformAudit(tx, auth.platformUserId, auth.ip, { action: 'subscription.update', entity: 'school', entityId: id, details: { ...p, subscriptionId: r!.id } });
+      return { ok: true, schoolStatus: next };
+    });
+  }
+
+  /** Sets a new password for a school owner who is locked out, and signs them out everywhere. */
+  async resetOwnerPassword(auth: PlatformAuth, schoolId: string, input: unknown) {
+    const p = parse(resetOwnerPasswordSchema, input);
+    const hash = await hashPassword(p.password);
+    await this.db.tenant(schoolId, async (tx) => {
+      const u = await tx.one(
+        `SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE u.id = $1 AND r.key = 'owner'`,
+        [p.userId],
+      );
+      if (!u) throw notFound('Owner');
+      await tx.query(`UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL WHERE id = $1`, [p.userId, hash]);
+      await tx.query(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, [p.userId]);
+      await audit(tx, { schoolId, userId: null, ip: auth.ip, requestId: auth.requestId }, { action: 'user.password_reset_by_platform', entity: 'user', entityId: p.userId, actorType: 'platform' });
+    });
+    await this.db.platform((tx) => platformAudit(tx, auth.platformUserId, auth.ip, { action: 'school.owner_password_reset', entity: 'school', entityId: schoolId, details: { userId: p.userId } }));
+    return { ok: true };
+  }
+
   async listSchools() {
     const schools = await this.db.platform((tx) =>
       tx.query(

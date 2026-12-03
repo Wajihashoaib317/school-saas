@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { Auth, ClientMeta, PlatformAuth, PlatformOnly, Public, assertCsrfHeader } from '../../common/auth';
@@ -72,6 +72,37 @@ export class PlatformController {
   @Post('plans')
   createPlan(@Auth() auth: PlatformAuth, @Body() body: unknown) {
     return this.platform.createPlan(auth, body);
+  }
+
+  @Put('plans/:id')
+  updatePlan(@Auth() auth: PlatformAuth, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.platform.updatePlan(auth, id, body);
+  }
+
+  @Put('me/password')
+  changePassword(@Auth() auth: PlatformAuth, @Body() body: unknown) {
+    return this.platform.changeOwnPassword(auth, body);
+  }
+
+  @Get('schools/:id')
+  school(@Param('id', ParseUUIDPipe) id: string) {
+    return this.platform.getSchool(id);
+  }
+
+  @Put('schools/:id')
+  updateSchool(@Auth() auth: PlatformAuth, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.platform.updateSchool(auth, id, body);
+  }
+
+  @Put('schools/:id/subscription')
+  subscription(@Auth() auth: PlatformAuth, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.platform.updateSubscription(auth, id, body);
+  }
+
+  @Post('schools/:id/owner-password')
+  @HttpCode(200)
+  ownerPassword(@Auth() auth: PlatformAuth, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.platform.resetOwnerPassword(auth, id, body);
   }
 
   @Get('schools')

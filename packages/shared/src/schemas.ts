@@ -88,6 +88,30 @@ export const createSchoolSchema = z.object({
 });
 export type CreateSchoolInput = z.infer<typeof createSchoolSchema>;
 
+export const updatePlanSchema = createPlanSchema.extend({ isActive: z.boolean() });
+
+export const updateSchoolSchema = z.object({
+  name: trimmed(150),
+  phone: optionalPhone,
+  email: z.union([z.string().trim().toLowerCase().email(), z.literal(''), z.null(), z.undefined()]).transform((v) => (v ? v : null)),
+  address: optionalText(300),
+  timezone: z.string().trim().min(3).max(60).default('Asia/Karachi'),
+});
+
+export const updateSubscriptionSchema = z
+  .object({
+    planId: z.string().uuid(),
+    billingCycle: z.enum(['monthly', 'yearly']),
+    status: z.enum(['trial', 'active', 'past_due', 'cancelled']),
+    periodStart: isoDate,
+    periodEnd: isoDate,
+    note: optionalText(300),
+  })
+  .refine((v) => v.periodEnd > v.periodStart, { message: 'End date must be after start date', path: ['periodEnd'] });
+
+export const resetOwnerPasswordSchema = z.object({ userId: z.string().uuid(), password: passwordSchema });
+export const changeOwnPasswordSchema = z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema });
+
 export const updateSchoolStatusSchema = z.object({
   status: z.enum(['trial', 'active', 'suspended', 'cancelled']),
 });
