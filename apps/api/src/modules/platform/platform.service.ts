@@ -115,7 +115,7 @@ export class PlatformService {
     return this.db.platform((tx) =>
       tx.query(
         `SELECT id, name, price_monthly AS "priceMonthly", price_yearly AS "priceYearly",
-                max_students AS "maxStudents", is_active AS "isActive" FROM plans ORDER BY price_monthly`,
+                max_students AS "maxStudents", is_active AS "isActive", features FROM plans ORDER BY price_monthly`,
       ),
     );
   }
@@ -124,9 +124,9 @@ export class PlatformService {
     const p = parse(createPlanSchema, input);
     return this.db.platform(async (tx) => {
       const row = await tx.one(
-        `INSERT INTO plans (name, price_monthly, price_yearly, max_students) VALUES ($1,$2,$3,$4)
-         RETURNING id, name, price_monthly AS "priceMonthly", price_yearly AS "priceYearly", max_students AS "maxStudents"`,
-        [p.name, p.priceMonthly, p.priceYearly, p.maxStudents],
+        `INSERT INTO plans (name, price_monthly, price_yearly, max_students, features) VALUES ($1,$2,$3,$4,$5)
+         RETURNING id, name, price_monthly AS "priceMonthly", price_yearly AS "priceYearly", max_students AS "maxStudents", features`,
+        [p.name, p.priceMonthly, p.priceYearly, p.maxStudents, JSON.stringify(p.features)],
       );
       await platformAudit(tx, auth.platformUserId, auth.ip, { action: 'plan.create', entity: 'plan', entityId: row!.id, details: p });
       return row;
@@ -136,10 +136,10 @@ export class PlatformService {
   async updatePlan(auth: PlatformAuth, id: string, input: unknown) {
     const p = parse(updatePlanSchema, input);
     return this.db.platform(async (tx) => {
-      const before = await tx.one(`SELECT name, price_monthly, price_yearly, max_students, is_active FROM plans WHERE id = $1 FOR UPDATE`, [id]);
+      const before = await tx.one(`SELECT name, price_monthly, price_yearly, max_students, is_active, features FROM plans WHERE id = $1 FOR UPDATE`, [id]);
       if (!before) throw notFound('Plan');
-      await tx.query(`UPDATE plans SET name = $2, price_monthly = $3, price_yearly = $4, max_students = $5, is_active = $6 WHERE id = $1`, [
-        id, p.name, p.priceMonthly, p.priceYearly, p.maxStudents, p.isActive,
+      await tx.query(`UPDATE plans SET name = $2, price_monthly = $3, price_yearly = $4, max_students = $5, is_active = $6, features = features || $7::jsonb WHERE id = $1`, [
+        id, p.name, p.priceMonthly, p.priceYearly, p.maxStudents, p.isActive, JSON.stringify(p.features),
       ]);
       await platformAudit(tx, auth.platformUserId, auth.ip, { action: 'plan.update', entity: 'plan', entityId: id, details: { before, after: p } });
       return { ok: true };

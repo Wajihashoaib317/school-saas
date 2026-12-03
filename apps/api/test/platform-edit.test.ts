@@ -23,9 +23,10 @@ afterAll(async () => app.close());
 describe('Super Admin editing', () => {
   it('edits a plan (price, limit, active)', async () => {
     const plan = (await http().post('/api/v1/platform/plans').set(P).send({ name: 'Basic Edit', priceMonthly: 300000, priceYearly: 3000000, maxStudents: 200 }).expect(201)).body;
-    await http().put(`/api/v1/platform/plans/${plan.id}`).set(P).send({ name: 'Basic', priceMonthly: 350000, priceYearly: 3500000, maxStudents: null, isActive: false }).expect(200);
+    expect(plan.features).toEqual({ ai: false });
+    await http().put(`/api/v1/platform/plans/${plan.id}`).set(P).send({ name: 'Basic', priceMonthly: 350000, priceYearly: 3500000, maxStudents: null, isActive: false, features: { ai: true } }).expect(200);
     const p = (await http().get('/api/v1/platform/plans').set(P)).body.find((x: any) => x.id === plan.id);
-    expect(p).toMatchObject({ name: 'Basic', maxStudents: null, isActive: false });
+    expect(p).toMatchObject({ name: 'Basic', maxStudents: null, isActive: false, features: { ai: true } });
     expect(Number(p.priceMonthly)).toBe(350000);
     await http().put(`/api/v1/platform/plans/${plan.id}`).set(P).send({ name: '', priceMonthly: -1, priceYearly: 0, maxStudents: null, isActive: true }).expect(422);
   });

@@ -43,6 +43,14 @@ export default function AssistantPage() {
     ask.mutate(next);
   };
   if (status.isLoading) return <PageLoader />;
+  if (status.data?.enabled && !status.data?.inPlan) {
+    return (
+      <>
+        <PageHeader title="AI assistant" />
+        <EmptyState icon={<Sparkles className="h-5 w-5" />} title="AI assistant is not in your plan" description="It comes with the Premium and Enterprise plans. Contact Takhti to upgrade, then ask questions about your school in Urdu or English." />
+      </>
+    );
+  }
   if (!status.data?.enabled) {
     return (
       <>

@@ -72,10 +72,11 @@ function PlanDialog({ plan, onClose }: { plan?: any; onClose: () => void }) {
     yearly: plan ? String(Number(plan.priceYearly) / 100) : '',
     max: plan?.maxStudents ? String(plan.maxStudents) : '',
     isActive: plan?.isActive ?? true,
+    ai: !!plan?.features?.ai,
   });
   const m = useMutation({
     mutationFn: () => {
-      const body = { name: v.name, priceMonthly: Math.round(Number(v.monthly) * 100), priceYearly: Math.round(Number(v.yearly) * 100), maxStudents: v.max ? Number(v.max) : null };
+      const body = { name: v.name, priceMonthly: Math.round(Number(v.monthly) * 100), priceYearly: Math.round(Number(v.yearly) * 100), maxStudents: v.max ? Number(v.max) : null, features: { ai: v.ai } };
       return plan ? api.put(`/platform/plans/${plan.id}`, { ...body, isActive: v.isActive }) : api.post('/platform/plans', body);
     },
     onSuccess: () => { toast.success(plan ? 'Plan saved' : 'Plan created'); qc.invalidateQueries({ queryKey: ['plans'] }); qc.invalidateQueries({ queryKey: ['platform-schools'] }); onClose(); },
@@ -93,6 +94,10 @@ function PlanDialog({ plan, onClose }: { plan?: any; onClose: () => void }) {
           <Field label="Yearly price (Rs.)" required><Input type="number" min={0} value={v.yearly} onChange={set('yearly')} /></Field>
         </div>
         <Field label="Max active students" hint="Leave blank for unlimited"><Input type="number" min={1} value={v.max} onChange={set('max')} /></Field>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={v.ai} onChange={(e) => setV({ ...v, ai: e.target.checked })} aria-label="Includes AI assistant" />
+          <span>Includes AI assistant<span className="block text-xs text-fg-muted">Schools on this plan can ask the AI questions. Each question costs you a little on Anthropic.</span></span>
+        </label>
         {plan && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="h-4 w-4" checked={v.isActive} onChange={(e) => setV({ ...v, isActive: e.target.checked })} />
@@ -329,10 +334,11 @@ export default function PlatformPage() {
           <CardHeader title="Subscription plans" />
           {!plans.data?.length ? <EmptyState title="No plans" description="Create plans with your own prices and student limits." /> : (
             <Table>
-              <thead><tr><Th>Plan</Th><Th>Monthly</Th><Th>Yearly</Th><Th>Student limit</Th><Th>Status</Th><Th /></tr></thead>
+              <thead><tr><Th>Plan</Th><Th>Monthly</Th><Th>Yearly</Th><Th>Student limit</Th><Th>AI assistant</Th><Th>Status</Th><Th /></tr></thead>
               <tbody>{plans.data.map((p: any) => (
                 <tr key={p.id}>
                   <Td className="font-medium">{p.name}</Td><Td>{rs(Number(p.priceMonthly))}</Td><Td>{rs(Number(p.priceYearly))}</Td><Td>{p.maxStudents ?? 'Unlimited'}</Td>
+                  <Td>{p.features?.ai ? <Badge tone="active">included</Badge> : <span className="text-fg-muted">—</span>}</Td>
                   <Td>{p.isActive ? <Badge tone="active">active</Badge> : <Badge tone="cancelled">hidden</Badge>}</Td>
                   <Td className="text-right"><Button size="sm" variant="ghost" onClick={() => setEditPlan(p)} aria-label={`Edit plan ${p.name}`}><Pencil className="h-3.5 w-3.5" /> Edit</Button></Td>
                 </tr>

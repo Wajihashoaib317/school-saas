@@ -69,11 +69,13 @@ export const changePasswordSchema = z.object({
 });
 
 // ---------- Platform ----------
+export const planFeaturesSchema = z.object({ ai: z.boolean().default(false) });
 export const createPlanSchema = z.object({
   name: trimmed(60),
   priceMonthly: z.number().int().min(0),
   priceYearly: z.number().int().min(0),
   maxStudents: z.number().int().positive().nullable(),
+  features: planFeaturesSchema.default({ ai: false }),
 });
 
 export const createSchoolSchema = z.object({

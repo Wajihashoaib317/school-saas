@@ -19,6 +19,11 @@ beforeAll(async () => {
   const sa = await createSchool(app, 'ai-alpha');
   A = { Authorization: `Bearer ${(await loginToken(app, 'ai-alpha', sa.ownerEmail)).accessToken}` };
   schoolId = sa.id;
+  // Put this school on a plan that includes the AI assistant.
+  await app.get(DbService).platform(async (tx) => {
+    const plan = await tx.one(`INSERT INTO plans (name, price_monthly, price_yearly, max_students, features) VALUES ('AI Premium', 899900, 8999000, 1000, '{"ai": true}') RETURNING id`);
+    await tx.query(`INSERT INTO subscriptions (school_id, plan_id, billing_cycle, status, period_start, period_end) VALUES ($1, $2, 'yearly', 'active', current_date, current_date + 365)`, [schoolId, plan!.id]);
+  });
   const roles = await http().get('/api/v1/roles').set(A);
   await http().post('/api/v1/users').set(A).send({ name: 'T', email: 't@ai-alpha.test', password: 'RolePassword1', roleIds: [roles.body.find((r: any) => r.key === 'teacher').id] }).expect(201);
   teacher = { Authorization: `Bearer ${(await loginToken(app, 'ai-alpha', 't@ai-alpha.test', 'RolePassword1')).accessToken}` };
@@ -127,6 +132,18 @@ describe('AI assistant', () => {
     expect(bad.body.ok).toBe(false);
     expect(bad.body.message).toContain('no credit');
     await http().post('/api/v1/platform/ai/test').set(A).expect(401);
+  });
+
+  it('only schools whose plan includes AI can use it', async () => {
+    config.ANTHROPIC_API_KEY = 'test-key';
+    const other = await createSchool(app, 'ai-basic');
+    const B = { Authorization: `Bearer ${(await loginToken(app, 'ai-basic', other.ownerEmail)).accessToken}` };
+    expect((await http().get('/api/v1/ai/status').set(B).expect(200)).body).toMatchObject({ enabled: true, inPlan: false });
+    calls = [];
+    const r = await http().post('/api/v1/ai/chat').set(B).send({ messages: [{ role: 'user', content: 'hi' }] }).expect(403);
+    expect(r.body.detail).toContain('not included');
+    expect(calls).toHaveLength(0); // no AI call is made, so no cost
+    expect((await http().get('/api/v1/ai/status').set(A).expect(200)).body.inPlan).toBe(true);
   });
 
   it('validates the conversation', async () => {

@@ -162,8 +162,20 @@ export class AiService {
     ];
   }
 
-  status(auth: SchoolAuth) {
-    return { enabled: !!config.ANTHROPIC_API_KEY, model: config.ANTHROPIC_API_KEY ? config.AI_MODEL : null, canUse: can(auth, 'ai.use') };
+  /** The AI assistant is a plan feature: only schools whose current plan includes it can use it. */
+  async inPlan(schoolId: string) {
+    const r = await this.db.platform((tx) =>
+      tx.one(
+        `SELECT COALESCE((p.features->>'ai')::boolean, false) AS ai FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+         WHERE s.school_id = $1 ORDER BY s.period_end DESC, s.created_at DESC LIMIT 1`,
+        [schoolId],
+      ),
+    );
+    return !!r?.ai;
+  }
+
+  async status(auth: SchoolAuth) {
+    return { enabled: !!config.ANTHROPIC_API_KEY, inPlan: await this.inPlan(auth.schoolId), model: config.ANTHROPIC_API_KEY ? config.AI_MODEL : null, canUse: can(auth, 'ai.use') };
   }
 
   private toolsFor(auth: SchoolAuth) {
@@ -225,6 +237,7 @@ export class AiService {
 
   async chat(auth: SchoolAuth, input: unknown) {
     if (!config.ANTHROPIC_API_KEY) throw badRequest('The AI assistant is not set up yet. The platform admin needs to add ANTHROPIC_API_KEY.');
+    if (!(await this.inPlan(auth.schoolId))) throw new AppError(403, 'Not in your plan', 'The AI assistant is not included in your school’s plan. Ask Takhti to upgrade your plan.');
     const p = parse(chatSchema, input);
     const school = await this.db.tenant(auth.schoolId, (tx) =>
       tx.one(`SELECT name, to_char((now() AT TIME ZONE timezone)::date,'YYYY-MM-DD') AS today FROM schools WHERE id = app_current_school()`),
