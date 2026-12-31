@@ -4,7 +4,12 @@ import { BANK_KEYS } from './banks';
 // zod 4 words a missing field as "Invalid input: expected string, received undefined".
 // Keep the short "Required" message that forms and the API showed before.
 z.config({
-  customError: (iss) => (iss.code === 'invalid_type' && iss.input === undefined ? 'Required' : undefined),
+  customError: (iss) => {
+    if (iss.code === 'invalid_type' && iss.input === undefined) return 'Required';
+    // An empty string on a .min(1) text field: zod 4 says "Too small: expected string to have >=1 characters".
+    if (iss.code === 'too_small' && iss.origin === 'string' && iss.minimum === 1) return 'Required';
+    return undefined;
+  },
 });
 
 const trimmed = (max: number) => z.string().trim().min(1, 'Required').max(max);
