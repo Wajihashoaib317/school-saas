@@ -34,7 +34,7 @@ function UserDialog({ open, onClose, roles, user }: { open: boolean; onClose: ()
   const [error, setError] = useState<string | null>(null);
   const [roleIds, setRoleIds] = useState<string[]>(user?.roles.map((r: any) => r.id) ?? []);
   const [status, setStatus] = useState(user?.status ?? 'active');
-  const schema: z.ZodTypeAny = user ? z.object({ name: z.string().trim().min(1, 'Required'), phone: z.string().optional() }) : createUserSchema.omit({ roleIds: true });
+  const schema: z.ZodType<any, any> = user ? z.object({ name: z.string().trim().min(1, 'Required'), phone: z.string().optional() }) : createUserSchema.omit({ roleIds: true });
   const { register, handleSubmit, formState, setError: setFieldError } = useForm<any>({ resolver: zodResolver(schema), values: user ? { name: user.name, phone: user.phone ?? '' } : undefined });
   const submit = handleSubmit(async (v) => {
     setError(null);

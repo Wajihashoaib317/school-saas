@@ -94,6 +94,6 @@ export class AppModule implements NestModule {
         res.setHeader('X-Request-Id', req.requestId);
         next();
       })
-      .forRoutes('*');
+      .forRoutes('{*splat}');
   }
 }
