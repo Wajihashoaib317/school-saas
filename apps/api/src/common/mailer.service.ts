@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import { config } from '../config';
 
 export type Mail = { to: string; subject: string; text: string };
@@ -21,7 +22,7 @@ export function parseFrom(from: string) {
 export class MailerService {
   private readonly logger = new Logger('Mailer');
   readonly sent: Mail[] = [];
-  private smtp?: nodemailer.Transporter;
+  private smtp?: Transporter;
 
   get provider() {
     if (config.NODE_ENV === 'test') return 'log';
