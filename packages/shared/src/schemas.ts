@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { BANK_KEYS } from './banks';
 
+// zod 4 words a missing field as "Invalid input: expected string, received undefined".
+// Keep the short "Required" message that forms and the API showed before.
+z.config({
+  customError: (iss) => (iss.code === 'invalid_type' && iss.input === undefined ? 'Required' : undefined),
+});
+
 const trimmed = (max: number) => z.string().trim().min(1, 'Required').max(max);
 const optionalText = (max: number) =>
   z
@@ -19,7 +25,7 @@ export const phoneSchema = z
   .transform((v) => v.replace(/[\s-]/g, ''));
 
 const optionalPhone = z
-  .union([phoneSchema, z.literal(''), z.null(), z.undefined()])
+  .union([phoneSchema, z.literal(''), z.null()]).optional()
   .transform((v) => (v ? v : null));
 
 const isoDate = z
@@ -95,7 +101,7 @@ export const updatePlanSchema = createPlanSchema.extend({ isActive: z.boolean() 
 export const updateSchoolSchema = z.object({
   name: trimmed(150),
   phone: optionalPhone,
-  email: z.union([z.string().trim().toLowerCase().email(), z.literal(''), z.null(), z.undefined()]).transform((v) => (v ? v : null)),
+  email: z.union([z.string().trim().toLowerCase().email(), z.literal(''), z.null()]).optional().transform((v) => (v ? v : null)),
   address: optionalText(300),
   timezone: z.string().trim().min(3).max(60).default('Asia/Karachi'),
 });
@@ -170,10 +176,10 @@ export const guardianSchema = z.object({
   phone: phoneSchema,
   altPhone: optionalPhone,
   email: z
-    .union([z.string().trim().toLowerCase().email(), z.literal(''), z.null(), z.undefined()])
+    .union([z.string().trim().toLowerCase().email(), z.literal(''), z.null()]).optional()
     .transform((v) => (v ? v : null)),
   cnic: z
-    .union([z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, 'CNIC format: 12345-1234567-1'), z.literal(''), z.null(), z.undefined()])
+    .union([z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, 'CNIC format: 12345-1234567-1'), z.literal(''), z.null()]).optional()
     .transform((v) => (v ? v.replace(/-/g, '') : null)),
   occupation: optionalText(100),
   address: optionalText(300),
@@ -190,7 +196,7 @@ export const studentBaseSchema = z.object({
   dateOfBirth: isoDate,
   admissionDate: isoDate,
   bloodGroup: z
-    .union([z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']), z.literal(''), z.null(), z.undefined()])
+    .union([z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']), z.literal(''), z.null()]).optional()
     .transform((v) => (v ? v : null)),
   address: optionalText(300),
   previousSchool: optionalText(150),
@@ -343,18 +349,18 @@ export const STAFF_STATUSES = ['active', 'on_leave', 'left'] as const;
 
 export const staffSchema = z.object({
   fullName: trimmed(120),
-  gender: z.union([z.enum(GENDERS), z.literal(''), z.null(), z.undefined()]).transform((v) => (v ? v : null)),
+  gender: z.union([z.enum(GENDERS), z.literal(''), z.null()]).optional().transform((v) => (v ? v : null)),
   phone: optionalPhone,
-  email: z.union([z.string().trim().toLowerCase().email(), z.literal(''), z.null(), z.undefined()]).transform((v) => (v ? v : null)),
+  email: z.union([z.string().trim().toLowerCase().email(), z.literal(''), z.null()]).optional().transform((v) => (v ? v : null)),
   cnic: z
-    .union([z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, 'CNIC format: 12345-1234567-1'), z.literal(''), z.null(), z.undefined()])
+    .union([z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, 'CNIC format: 12345-1234567-1'), z.literal(''), z.null()]).optional()
     .transform((v) => (v ? v.replace(/-/g, '') : null)),
   designation: trimmed(80),
   department: optionalText(80),
   joiningDate: isoDate,
   bankName: optionalText(80),
   bankAccount: z
-    .union([z.string().trim().regex(/^[A-Za-z0-9 -]{6,34}$/, 'Enter a valid account number or IBAN'), z.literal(''), z.null(), z.undefined()])
+    .union([z.string().trim().regex(/^[A-Za-z0-9 -]{6,34}$/, 'Enter a valid account number or IBAN'), z.literal(''), z.null()]).optional()
     .transform((v) => (v ? v.replace(/[\s-]/g, '').toUpperCase() : null)),
   address: optionalText(300),
   notes: optionalText(500),
